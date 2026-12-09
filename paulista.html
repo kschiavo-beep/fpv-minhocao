@@ -1163,7 +1163,7 @@ if (LPJ.paulista) {
     for (let i = 0; i < NSt; i++) { const u = 0.08 + Math.random() * 0.92, a = Math.random() * 6.28, r = Math.sqrt(1 - u * u), b = 0.4 + Math.random() * 0.6;
       sp[i * 3] = r * Math.cos(a) * 2350; sp[i * 3 + 1] = u * 2350; sp[i * 3 + 2] = r * Math.sin(a) * 2350; scol[i * 3] = b; scol[i * 3 + 1] = b; scol[i * 3 + 2] = b * (0.9 + Math.random() * 0.2); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.BufferAttribute(scol, 3));
-    const stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false, transparent: true }));
+    const stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 1.3, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false, transparent: true, map: spr, blending: THREE.AdditiveBlending }));
     stars.renderOrder = -9; skyGrp.add(stars);
     const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: spr, color: 0xfff6dd, fog: false, depthWrite: false }));
     moon.scale.set(120, 120, 1); moon.position.set(900, 1250, -1800); moon.renderOrder = -8; skyGrp.add(moon);
@@ -1434,8 +1434,9 @@ const fishMat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
   uniforms: { tSrc: { value: null }, uAspect: { value: 1 }, uTheta: { value: 1 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: `uniform sampler2D tSrc; uniform float uAspect, uTheta; varying vec2 vUv;
-    void main(){ float hd = 0.5 * sqrt(uAspect * uAspect + 1.0); vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0) / hd; float r = length(p);
-      vec2 q = r > 1e-5 ? p / r * tan(r * uTheta) / tan(uTheta) : p; vec2 uv = q * hd / vec2(uAspect, 1.0) + 0.5;
+    // olho de peixe "aberto": r = f·tan(kθ)/k com k = 0,7 (entre o estereográfico e a lente reta) — curva as bordas sem dar zoom no centro
+    void main(){ const float K = 0.7; float hd = 0.5 * sqrt(uAspect * uAspect + 1.0); vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0) / hd; float r = length(p);
+      float th = atan(r * tan(K * uTheta)) / K; vec2 q = r > 1e-5 ? p / r * tan(th) / tan(uTheta) : p; vec2 uv = q * hd / vec2(uAspect, 1.0) + 0.5;
       gl_FragColor = texture2D(tSrc, uv);
       #include <colorspace_fragment>
     }` });

@@ -1225,8 +1225,9 @@ const fishMat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
   uniforms: { tSrc: { value: null }, uAspect: { value: 1 }, uTheta: { value: 1 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: `uniform sampler2D tSrc; uniform float uAspect, uTheta; varying vec2 vUv;
-    void main(){ float hd = 0.5 * sqrt(uAspect * uAspect + 1.0); vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0) / hd; float r = length(p);
-      vec2 q = r > 1e-5 ? p / r * tan(r * uTheta) / tan(uTheta) : p; vec2 uv = q * hd / vec2(uAspect, 1.0) + 0.5;
+    // olho de peixe "aberto": r = f·tan(kθ)/k com k = 0,7 (entre o estereográfico e a lente reta) — curva as bordas sem dar zoom no centro
+    void main(){ const float K = 0.7; float hd = 0.5 * sqrt(uAspect * uAspect + 1.0); vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0) / hd; float r = length(p);
+      float th = atan(r * tan(K * uTheta)) / K; vec2 q = r > 1e-5 ? p / r * tan(th) / tan(uTheta) : p; vec2 uv = q * hd / vec2(uAspect, 1.0) + 0.5;
       gl_FragColor = texture2D(tSrc, uv);
       #include <colorspace_fragment>
     }` });

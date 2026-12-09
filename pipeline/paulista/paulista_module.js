@@ -136,7 +136,7 @@ if (LPJ.paulista) {
     for (let i = 0; i < NSt; i++) { const u = 0.08 + Math.random() * 0.92, a = Math.random() * 6.28, r = Math.sqrt(1 - u * u), b = 0.4 + Math.random() * 0.6;
       sp[i * 3] = r * Math.cos(a) * 2350; sp[i * 3 + 1] = u * 2350; sp[i * 3 + 2] = r * Math.sin(a) * 2350; scol[i * 3] = b; scol[i * 3 + 1] = b; scol[i * 3 + 2] = b * (0.9 + Math.random() * 0.2); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.BufferAttribute(scol, 3));
-    const stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false, transparent: true }));
+    const stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 1.3, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false, transparent: true, map: spr, blending: THREE.AdditiveBlending }));
     stars.renderOrder = -9; skyGrp.add(stars);
     const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: spr, color: 0xfff6dd, fog: false, depthWrite: false }));
     moon.scale.set(120, 120, 1); moon.position.set(900, 1250, -1800); moon.renderOrder = -8; skyGrp.add(moon);
