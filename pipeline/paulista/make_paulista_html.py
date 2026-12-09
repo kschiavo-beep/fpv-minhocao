@@ -68,8 +68,8 @@ s = rep(s, "    vec3 lightIt(vec3 alb, vec3 n) {", """    uniform vec4 uPL[${PL_
     float pool(vec3 p, vec3 n, float x0, float per, float ly, float h, float R) { float xm = mod(p.x - x0, per); float dx = min(xm, per - xm); vec3 d = vec3(dx, abs(abs(p.y) - ly), h - p.z);
       float r = length(d); return pow(max(1.0 - r / R, 0.0), 2.0) * (0.3 + 0.7 * max(n.z, 0.0)); }
     vec3 pLights(vec3 p, vec3 n) { vec3 a = vec3(0.0);
-      for (int i = 0; i < ${PL_N}; i++) { vec3 d = uPL[i].xyz - p; float r = length(d); float at = pow(max(1.0 - r / uPL[i].w, 0.0), 2.0); a += uPC[i] * at * (0.35 + 0.65 * max(dot(n, d / max(r, 1e-3)), 0.0)); }
-      if (p.x > uLamp.x - 20.0) { a += vec3(1.0, 0.72, 0.42) * 1.1 * pool(p, n, uLamp.x, uLamp.y, uLamp.z, uLamp.w, 16.0 * uLS); a += vec3(0.75, 0.82, 1.0) * 0.8 * pool(p, n, uPost.x, uPost.y, 0.0, uPost.w, 26.0 * uLS); }
+      for (int i = 0; i < ${PL_N}; i++) { if (uPC[i].r + uPC[i].g + uPC[i].b < 0.02) continue; vec3 d = uPL[i].xyz - p; if (dot(d, d) > uPL[i].w * uPL[i].w) continue; float r = length(d); float at = pow(max(1.0 - r / uPL[i].w, 0.0), 2.0); a += uPC[i] * at * (0.35 + 0.65 * max(dot(n, d / max(r, 1e-3)), 0.0)); }
+      if (p.x > uLamp.x - 20.0) { a += vec3(1.0, 0.72, 0.42) * 3.2 * pool(p, n, uLamp.x, uLamp.y, uLamp.z, uLamp.w, 22.0 * uLS); a += vec3(0.75, 0.82, 1.0) * 2.4 * pool(p, n, uPost.x, uPost.y, 0.0, uPost.w, 36.0 * uLS); }
       return a; }
     vec3 lightIt(vec3 alb, vec3 n) {""")
 s = rep(s, "       gl_FragColor = vec4(lightIt(alb, normalize(vN)), 1.0);", "       gl_FragColor = vec4(lightIt(alb, normalize(vN)) + alb * pLights(vPos, normalize(vN)), 1.0);")

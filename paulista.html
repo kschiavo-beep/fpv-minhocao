@@ -790,8 +790,8 @@ function lpMaterial(vtx, frag, extra) {
     float pool(vec3 p, vec3 n, float x0, float per, float ly, float h, float R) { float xm = mod(p.x - x0, per); float dx = min(xm, per - xm); vec3 d = vec3(dx, abs(abs(p.y) - ly), h - p.z);
       float r = length(d); return pow(max(1.0 - r / R, 0.0), 2.0) * (0.3 + 0.7 * max(n.z, 0.0)); }
     vec3 pLights(vec3 p, vec3 n) { vec3 a = vec3(0.0);
-      for (int i = 0; i < ${PL_N}; i++) { vec3 d = uPL[i].xyz - p; float r = length(d); float at = pow(max(1.0 - r / uPL[i].w, 0.0), 2.0); a += uPC[i] * at * (0.35 + 0.65 * max(dot(n, d / max(r, 1e-3)), 0.0)); }
-      if (p.x > uLamp.x - 20.0) { a += vec3(1.0, 0.72, 0.42) * 1.1 * pool(p, n, uLamp.x, uLamp.y, uLamp.z, uLamp.w, 16.0 * uLS); a += vec3(0.75, 0.82, 1.0) * 0.8 * pool(p, n, uPost.x, uPost.y, 0.0, uPost.w, 26.0 * uLS); }
+      for (int i = 0; i < ${PL_N}; i++) { if (uPC[i].r + uPC[i].g + uPC[i].b < 0.02) continue; vec3 d = uPL[i].xyz - p; if (dot(d, d) > uPL[i].w * uPL[i].w) continue; float r = length(d); float at = pow(max(1.0 - r / uPL[i].w, 0.0), 2.0); a += uPC[i] * at * (0.35 + 0.65 * max(dot(n, d / max(r, 1e-3)), 0.0)); }
+      if (p.x > uLamp.x - 20.0) { a += vec3(1.0, 0.72, 0.42) * 3.2 * pool(p, n, uLamp.x, uLamp.y, uLamp.z, uLamp.w, 22.0 * uLS); a += vec3(0.75, 0.82, 1.0) * 2.4 * pool(p, n, uPost.x, uPost.y, 0.0, uPost.w, 36.0 * uLS); }
       return a; }
     vec3 lightIt(vec3 alb, vec3 n) { float ndl = max(dot(n, uSun), 0.0); vec3 hemi = mix(uGnd, uSky, 0.5 * n.z + 0.5); return alb * (hemi * 1.5 + uSunCol * 2.0 * ndl) * RECIPROCAL_PI; }\n`;
   return new THREE.ShaderMaterial({ uniforms: U, fog: true, side: THREE.DoubleSide,
@@ -1096,7 +1096,7 @@ if (LPJ.paulista) {
   applyTexFilter();
 
   /* ---------- fogos de artifício: sobem de trás do palco, estouram acima dos prédios e alguns rente ao skyline ---------- */
-  const F = PJ.fw, MAXP = 40000;
+  const F = PJ.fw, MAXP = 24000;
   const fPos = new Float32Array(MAXP * 3), fCol = new Float32Array(MAXP * 3), fVel = new Float32Array(MAXP * 3), fBase = new Float32Array(MAXP * 3);
   const fLife = new Float32Array(MAXP), fMax = new Float32Array(MAXP), fDrag = new Float32Array(MAXP), fGrav = new Float32Array(MAXP), fTw = new Float32Array(MAXP);
   for (let i = 0; i < MAXP; i++) fPos[i * 3 + 2] = -1e4;
@@ -1183,15 +1183,15 @@ if (LPJ.paulista) {
   }
   /* luzes fixas do palco (para chão/fachadas) e luzes de verdade para público, postes e árvores */
   { const sS = PJ.S || 1;
-    PLV[0].set((S.u0 + 4) * sS, 0, 7 * sS, 110 * sS); PCV[0].setRGB(1.6, 0.45, 1.05);
-    PLV[1].set(-5 * sS, 13 * sS, 8 * sS, 55 * sS); PCV[1].setRGB(0.45, 0.7, 1.6);
-    PLV[2].set(-5 * sS, -13 * sS, 8 * sS, 55 * sS); PCV[2].setRGB(0.45, 0.7, 1.6);
+    PLV[0].set((S.u0 + 4) * sS, 0, 7 * sS, 130 * sS); PCV[0].setRGB(4.2, 1.1, 2.8);
+    PLV[1].set(-5 * sS, 13 * sS, 8 * sS, 70 * sS); PCV[1].setRGB(1.1, 1.8, 4.2);
+    PLV[2].set(-5 * sS, -13 * sS, 8 * sS, 70 * sS); PCV[2].setRGB(1.1, 1.8, 4.2);
   }
-  const stageL = new THREE.PointLight(0xff5ab4, 60, 120 * (PJ.S || 1), 1.2); stageL.position.set((S.u0 + 6) * (PJ.S || 1), 0, 10 * (PJ.S || 1)); lpGroup.add(stageL);
+  const stageL = new THREE.PointLight(0xff5ab4, 900, 140 * (PJ.S || 1), 1.2); stageL.position.set((S.u0 + 6) * (PJ.S || 1), 0, 10 * (PJ.S || 1)); lpGroup.add(stageL);
   const flashL = new THREE.PointLight(0xffffff, 0, 1400, 0); lpGroup.add(flashL);
   let plNext = 3; const plLife = new Float32Array(PL_N), plBase = PCV.map(c => c.clone());
-  function burstLight(x, y, z, c) { const i = plNext; plNext = plNext + 1 >= PL_N ? 3 : plNext + 1; PLV[i].set(x, y, z, 520); plBase[i].setRGB(c[0], c[1], c[2]).multiplyScalar(2.2); plLife[i] = 1;
-    flashL.position.set(x, y, z); flashL.color.setRGB(c[0], c[1], c[2]); flashL.intensity = 2.2; }
+  function burstLight(x, y, z, c) { const i = plNext; plNext = plNext + 1 >= PL_N ? 3 : plNext + 1; PLV[i].set(x, y, z, 750); plBase[i].setRGB(c[0], c[1], c[2]).multiplyScalar(6.0); plLife[i] = 1;
+    flashL.position.set(x, y, z); flashL.color.setRGB(c[0], c[1], c[2]); flashL.intensity = 4.5; }
   window.__fwTick = () => {
     const now = performance.now(), dt = Math.min(0.05, (now - fLast) / 1000), t = now / 1000; fLast = now;
     fPts.visible = cfg.view === 'lowpoly' || cfg.view === 'mesh' || cfg.view === 'both';
@@ -1441,7 +1441,7 @@ const fishMat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
 fishScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fishMat));
 function renderView() {
   if ((cfg.lens || 'fisheye') !== 'fisheye') { renderer.render(scene, camera); return; }
-  const c = renderer.domElement, k = Math.min(1.6, 3200 / Math.max(1, c.width)), w = Math.round(c.width * k), h = Math.round(c.height * k);
+  const c = renderer.domElement, k = Math.min(1.2, 2400 / Math.max(1, c.width)), w = Math.round(c.width * k), h = Math.round(c.height * k);
   if (!FISH.rt || FISH.w !== w || FISH.h !== h) {
     if (FISH.rt) FISH.rt.dispose();
     FISH.rt = new THREE.WebGLRenderTarget(w, h, { colorSpace: THREE.SRGBColorSpace, samples: 0 }); FISH.rt.texture.generateMipmaps = false;
