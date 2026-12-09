@@ -779,11 +779,20 @@ applyTexFilter();
 
 /* ---------- material com luz igual ao Lambert da cena ---------- */
 const LSUN = new THREE.Vector3(-60, 80, 110).normalize();
+const PL_N = 12, PLV = Array.from({ length: PL_N }, () => new THREE.Vector4(0, 0, -1e5, 1)), PCV = Array.from({ length: PL_N }, () => new THREE.Color(0, 0, 0));
+const LPP = LPJ.paulista || { S: 1, pista: 17 }, LAMPU = new THREE.Vector4(-250 * LPP.S, 30 * LPP.S, (LPP.pista + 0.6) * LPP.S, 8 * LPP.S), POSTU = new THREE.Vector4(-250 * LPP.S, 40 * LPP.S, 0, 16.2 * LPP.S);
 function lpMaterial(vtx, frag, extra) {
   const U = THREE.UniformsUtils.clone(THREE.UniformsLib.fog);
   Object.assign(U, { uTex: { value: texArr }, uSun: { value: LSUN }, uSunCol: { value: new THREE.Color(0x56628c) },
-    uSky: { value: new THREE.Color(0x4a5890) }, uGnd: { value: new THREE.Color(0x2a2420) } }, extra || {});
+    uSky: { value: new THREE.Color(0x4a5890) }, uGnd: { value: new THREE.Color(0x2a2420) }, uPL: { value: PLV }, uPC: { value: PCV }, uLamp: { value: LAMPU }, uPost: { value: POSTU }, uLS: { value: LPP.S } }, extra || {});
   const common = `precision highp sampler2DArray;\nuniform sampler2DArray uTex; uniform vec3 uSun, uSunCol, uSky, uGnd;\n#include <common>\n#include <fog_pars_fragment>\n
+    uniform vec4 uPL[${PL_N}]; uniform vec3 uPC[${PL_N}]; uniform vec4 uLamp, uPost; uniform float uLS;
+    float pool(vec3 p, vec3 n, float x0, float per, float ly, float h, float R) { float xm = mod(p.x - x0, per); float dx = min(xm, per - xm); vec3 d = vec3(dx, abs(abs(p.y) - ly), h - p.z);
+      float r = length(d); return pow(max(1.0 - r / R, 0.0), 2.0) * (0.3 + 0.7 * max(n.z, 0.0)); }
+    vec3 pLights(vec3 p, vec3 n) { vec3 a = vec3(0.0);
+      for (int i = 0; i < ${PL_N}; i++) { vec3 d = uPL[i].xyz - p; float r = length(d); float at = pow(max(1.0 - r / uPL[i].w, 0.0), 2.0); a += uPC[i] * at * (0.35 + 0.65 * max(dot(n, d / max(r, 1e-3)), 0.0)); }
+      if (p.x > uLamp.x - 20.0) { a += vec3(1.0, 0.72, 0.42) * 1.1 * pool(p, n, uLamp.x, uLamp.y, uLamp.z, uLamp.w, 16.0 * uLS); a += vec3(0.75, 0.82, 1.0) * 0.8 * pool(p, n, uPost.x, uPost.y, 0.0, uPost.w, 26.0 * uLS); }
+      return a; }
     vec3 lightIt(vec3 alb, vec3 n) { float ndl = max(dot(n, uSun), 0.0); vec3 hemi = mix(uGnd, uSky, 0.5 * n.z + 0.5); return alb * (hemi * 1.5 + uSunCol * 2.0 * ndl) * RECIPROCAL_PI; }\n`;
   return new THREE.ShaderMaterial({ uniforms: U, fog: true, side: THREE.DoubleSide,
     vertexShader: `#include <common>\n#include <fog_pars_vertex>\n${vtx}`, fragmentShader: common + frag });
@@ -823,7 +832,7 @@ const lpGroup = new THREE.Group(); world.add(lpGroup);
        if (t > 1.5 && t < 2.5) { layer = 1.0; sc = 2.0; } else if (t < 3.5 && t > 2.5) { layer = 2.0; sc = 2.0; } else if (t < 4.5 && t > 3.5) { layer = 3.0; sc = 3.0; }
        else if (t < 5.5 && t > 4.5) { layer = 4.0; sc = 3.0; } else if (t < 6.5 && t > 5.5) { layer = 5.0; sc = 1.0; } else if (t > 7.5) { layer = ${TL.bike}.0; sc = 2.0; } else if (t > 6.5) { layer = 6.0; sc = 1.0; }
        vec3 alb = texture(uTex, vec3(vPos.xy / sc, layer)).rgb;
-       gl_FragColor = vec4(lightIt(alb, normalize(vN)), 1.0);
+       gl_FragColor = vec4(lightIt(alb, normalize(vN)) + alb * pLights(vPos, normalize(vN)), 1.0);
        #include <colorspace_fragment>
        #include <fog_fragment>
      }`, { uT0: { value: chunks[0] }, uT1: { value: chunks[1] }, uT2: { value: chunks[2] } });
@@ -933,7 +942,7 @@ const lpGroup = new THREE.Group(); world.add(lpGroup);
            float w = mix(on * gl, 0.12, far); lc = mix(lc, vec3(0.62, 0.5, 0.36), far); c *= 1.0 - 0.6 * gl * (1.0 - on) * (1.0 - far); c = mix(c, lc, w); lit = w; }
          if (vUV.y < 0.0) c *= 0.55;
        } else { vec4 tx = texture(uTex, vec3(vPos.xy / 4.0, vLayer)); c = tx.rgb * mix(vec3(1.0), vTint * 1.6, 0.75); }
-       gl_FragColor = vec4(mix(lightIt(c, normalize(vN)), c, lit), 1.0);
+       gl_FragColor = vec4(mix(lightIt(c, normalize(vN)) + c * pLights(vPos, normalize(vN)), c, lit), 1.0);
        #include <colorspace_fragment>
        #include <fog_fragment>
      }`, { uMur: { value: murTex }, uElis: { value: elisTex }, uElisIdx: { value: elisLayer } });
@@ -1128,6 +1137,7 @@ if (LPJ.paulista) {
     }
     for (let k = 0; k < 30; k++) spark(x, y, z, (fr() - .5) * 8, (fr() - .5) * 8, (fr() - .5) * 8, [1, 1, .9], 0.25, 0, 0, 0);   // clarão
     boom(Math.hypot(x - st.p.x, y - st.p.y, z - st.p.z));
+    burstLight(x, y, z, c1);
   }
   let fx = null, nextLaunch = 0, fLast = performance.now();
   function boom(d) {   // estrondo curto, mais fraco e atrasado com a distância (som a 343 m/s)
@@ -1171,11 +1181,24 @@ if (LPJ.paulista) {
       b.position.set((S.u0 + 1.5) * sS, (-9 + k * 3.6) * sS, 15.4 * sS); b.frustumCulled = false; lpGroup.add(b); beams.push({ b, ph: k * 1.1, sp: 0.25 + k * 0.05 });
     }
   }
+  /* luzes fixas do palco (para chão/fachadas) e luzes de verdade para público, postes e árvores */
+  { const sS = PJ.S || 1;
+    PLV[0].set((S.u0 + 4) * sS, 0, 7 * sS, 110 * sS); PCV[0].setRGB(1.6, 0.45, 1.05);
+    PLV[1].set(-5 * sS, 13 * sS, 8 * sS, 55 * sS); PCV[1].setRGB(0.45, 0.7, 1.6);
+    PLV[2].set(-5 * sS, -13 * sS, 8 * sS, 55 * sS); PCV[2].setRGB(0.45, 0.7, 1.6);
+  }
+  const stageL = new THREE.PointLight(0xff5ab4, 60, 120 * (PJ.S || 1), 1.2); stageL.position.set((S.u0 + 6) * (PJ.S || 1), 0, 10 * (PJ.S || 1)); lpGroup.add(stageL);
+  const flashL = new THREE.PointLight(0xffffff, 0, 1400, 0); lpGroup.add(flashL);
+  let plNext = 3; const plLife = new Float32Array(PL_N), plBase = PCV.map(c => c.clone());
+  function burstLight(x, y, z, c) { const i = plNext; plNext = plNext + 1 >= PL_N ? 3 : plNext + 1; PLV[i].set(x, y, z, 520); plBase[i].setRGB(c[0], c[1], c[2]).multiplyScalar(2.2); plLife[i] = 1;
+    flashL.position.set(x, y, z); flashL.color.setRGB(c[0], c[1], c[2]); flashL.intensity = 2.2; }
   window.__fwTick = () => {
     const now = performance.now(), dt = Math.min(0.05, (now - fLast) / 1000), t = now / 1000; fLast = now;
     fPts.visible = cfg.view === 'lowpoly' || cfg.view === 'mesh' || cfg.view === 'both';
     if (window.__fpvSky) window.__fpvSky.position.copy(camera.position);
     for (const bm of beams) { bm.b.rotation.set(Math.sin(t * bm.sp + bm.ph) * 0.45 - 0.25, Math.cos(t * bm.sp * 0.8 + bm.ph) * 0.35, 0); }
+    for (let i = 3; i < PL_N; i++) { if (plLife[i] > 0) { plLife[i] = Math.max(0, plLife[i] - dt / 1.3); PCV[i].copy(plBase[i]).multiplyScalar(plLife[i] * plLife[i]); } else PCV[i].setRGB(0, 0, 0); }
+    flashL.intensity *= Math.exp(-dt * 3.2);
     if (paused) return;
     nextLaunch -= dt;
     if (nextLaunch <= 0) { const salvo = fr() < 0.25 ? 3 + Math.floor(fr() * 3) : 1; for (let k = 0; k < salvo; k++) launch(); nextLaunch = 0.45 + fr() * 1.1; }

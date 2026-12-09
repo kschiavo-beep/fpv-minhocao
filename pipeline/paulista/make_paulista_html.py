@@ -58,6 +58,22 @@ s = rep(s, "if (imp > 3 && st.crashT <= 0.6) crash(`Hit at", "if (imp > 3 * PS &
 s = rep(s, "if (st.v.length() < 2.5 && _up.z > 0.8 && st.v.z <= 0.5)", "if (st.v.length() < 2.5 * PS && _up.z > 0.8 && st.v.z <= 0.5 * PS)")
 # mais precisão de profundidade de longe (menos faces piscando)
 s = rep(s, "new THREE.PerspectiveCamera(90, innerWidth / innerHeight, 0.05, 3000);", "new THREE.PerspectiveCamera(90, innerWidth / innerHeight, 0.2, 3000);")
+# luz projetada: palco e telas de LED, postes de rua e de estádio, e o clarão de cada fogo iluminam chão e fachadas
+s = rep(s, "function lpMaterial(vtx, frag, extra) {", """const PL_N = 12, PLV = Array.from({ length: PL_N }, () => new THREE.Vector4(0, 0, -1e5, 1)), PCV = Array.from({ length: PL_N }, () => new THREE.Color(0, 0, 0));
+const LPP = LPJ.paulista || { S: 1, pista: 17 }, LAMPU = new THREE.Vector4(-250 * LPP.S, 30 * LPP.S, (LPP.pista + 0.6) * LPP.S, 8 * LPP.S), POSTU = new THREE.Vector4(-250 * LPP.S, 40 * LPP.S, 0, 16.2 * LPP.S);
+function lpMaterial(vtx, frag, extra) {""")
+s = rep(s, "uSky: { value: new THREE.Color(0x4a5890) }, uGnd: { value: new THREE.Color(0x2a2420) } }, extra || {});",
+           "uSky: { value: new THREE.Color(0x4a5890) }, uGnd: { value: new THREE.Color(0x2a2420) }, uPL: { value: PLV }, uPC: { value: PCV }, uLamp: { value: LAMPU }, uPost: { value: POSTU }, uLS: { value: LPP.S } }, extra || {});")
+s = rep(s, "    vec3 lightIt(vec3 alb, vec3 n) {", """    uniform vec4 uPL[${PL_N}]; uniform vec3 uPC[${PL_N}]; uniform vec4 uLamp, uPost; uniform float uLS;
+    float pool(vec3 p, vec3 n, float x0, float per, float ly, float h, float R) { float xm = mod(p.x - x0, per); float dx = min(xm, per - xm); vec3 d = vec3(dx, abs(abs(p.y) - ly), h - p.z);
+      float r = length(d); return pow(max(1.0 - r / R, 0.0), 2.0) * (0.3 + 0.7 * max(n.z, 0.0)); }
+    vec3 pLights(vec3 p, vec3 n) { vec3 a = vec3(0.0);
+      for (int i = 0; i < ${PL_N}; i++) { vec3 d = uPL[i].xyz - p; float r = length(d); float at = pow(max(1.0 - r / uPL[i].w, 0.0), 2.0); a += uPC[i] * at * (0.35 + 0.65 * max(dot(n, d / max(r, 1e-3)), 0.0)); }
+      if (p.x > uLamp.x - 20.0) { a += vec3(1.0, 0.72, 0.42) * 1.1 * pool(p, n, uLamp.x, uLamp.y, uLamp.z, uLamp.w, 16.0 * uLS); a += vec3(0.75, 0.82, 1.0) * 0.8 * pool(p, n, uPost.x, uPost.y, 0.0, uPost.w, 26.0 * uLS); }
+      return a; }
+    vec3 lightIt(vec3 alb, vec3 n) {""")
+s = rep(s, "       gl_FragColor = vec4(lightIt(alb, normalize(vN)), 1.0);", "       gl_FragColor = vec4(lightIt(alb, normalize(vN)) + alb * pLights(vPos, normalize(vN)), 1.0);")
+s = rep(s, "       gl_FragColor = vec4(mix(lightIt(c, normalize(vN)), c, lit), 1.0);", "       gl_FragColor = vec4(mix(lightIt(c, normalize(vN)) + c * pLights(vPos, normalize(vN)), c, lit), 1.0);")
 # fogos no laço de desenho
 if "  lpBal(); renderView();" in s: s = rep(s, "  lpBal(); renderView();", "  lpBal(); if (window.__fwTick) window.__fwTick(); renderView();")
 else: s = rep(s, "  lpBal(); renderer.render(scene, camera);", "  lpBal(); if (window.__fwTick) window.__fwTick(); renderer.render(scene, camera);")

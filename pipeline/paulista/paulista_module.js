@@ -111,6 +111,7 @@ if (LPJ.paulista) {
     }
     for (let k = 0; k < 30; k++) spark(x, y, z, (fr() - .5) * 8, (fr() - .5) * 8, (fr() - .5) * 8, [1, 1, .9], 0.25, 0, 0, 0);   // clarão
     boom(Math.hypot(x - st.p.x, y - st.p.y, z - st.p.z));
+    burstLight(x, y, z, c1);
   }
   let fx = null, nextLaunch = 0, fLast = performance.now();
   function boom(d) {   // estrondo curto, mais fraco e atrasado com a distância (som a 343 m/s)
@@ -154,11 +155,24 @@ if (LPJ.paulista) {
       b.position.set((S.u0 + 1.5) * sS, (-9 + k * 3.6) * sS, 15.4 * sS); b.frustumCulled = false; lpGroup.add(b); beams.push({ b, ph: k * 1.1, sp: 0.25 + k * 0.05 });
     }
   }
+  /* luzes fixas do palco (para chão/fachadas) e luzes de verdade para público, postes e árvores */
+  { const sS = PJ.S || 1;
+    PLV[0].set((S.u0 + 4) * sS, 0, 7 * sS, 110 * sS); PCV[0].setRGB(1.6, 0.45, 1.05);
+    PLV[1].set(-5 * sS, 13 * sS, 8 * sS, 55 * sS); PCV[1].setRGB(0.45, 0.7, 1.6);
+    PLV[2].set(-5 * sS, -13 * sS, 8 * sS, 55 * sS); PCV[2].setRGB(0.45, 0.7, 1.6);
+  }
+  const stageL = new THREE.PointLight(0xff5ab4, 60, 120 * (PJ.S || 1), 1.2); stageL.position.set((S.u0 + 6) * (PJ.S || 1), 0, 10 * (PJ.S || 1)); lpGroup.add(stageL);
+  const flashL = new THREE.PointLight(0xffffff, 0, 1400, 0); lpGroup.add(flashL);
+  let plNext = 3; const plLife = new Float32Array(PL_N), plBase = PCV.map(c => c.clone());
+  function burstLight(x, y, z, c) { const i = plNext; plNext = plNext + 1 >= PL_N ? 3 : plNext + 1; PLV[i].set(x, y, z, 520); plBase[i].setRGB(c[0], c[1], c[2]).multiplyScalar(2.2); plLife[i] = 1;
+    flashL.position.set(x, y, z); flashL.color.setRGB(c[0], c[1], c[2]); flashL.intensity = 2.2; }
   window.__fwTick = () => {
     const now = performance.now(), dt = Math.min(0.05, (now - fLast) / 1000), t = now / 1000; fLast = now;
     fPts.visible = cfg.view === 'lowpoly' || cfg.view === 'mesh' || cfg.view === 'both';
     if (window.__fpvSky) window.__fpvSky.position.copy(camera.position);
     for (const bm of beams) { bm.b.rotation.set(Math.sin(t * bm.sp + bm.ph) * 0.45 - 0.25, Math.cos(t * bm.sp * 0.8 + bm.ph) * 0.35, 0); }
+    for (let i = 3; i < PL_N; i++) { if (plLife[i] > 0) { plLife[i] = Math.max(0, plLife[i] - dt / 1.3); PCV[i].copy(plBase[i]).multiplyScalar(plLife[i] * plLife[i]); } else PCV[i].setRGB(0, 0, 0); }
+    flashL.intensity *= Math.exp(-dt * 3.2);
     if (paused) return;
     nextLaunch -= dt;
     if (nextLaunch <= 0) { const salvo = fr() < 0.25 ? 3 + Math.floor(fr() * 3) : 1; for (let k = 0; k < salvo; k++) launch(); nextLaunch = 0.45 + fr() * 1.1; }
