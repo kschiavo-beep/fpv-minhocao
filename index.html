@@ -101,6 +101,8 @@
   <h3>Quad</h3>
   <div class="f"><label>Weight (g)</label><input type="number" id="mass" step="10" min="50"></div>
   <div class="f"><label>Max total thrust (g)</label><input type="number" id="thrust" step="50" min="100"></div>
+  <div class="f"><label>Throttle curve</label><input type="number" id="thrCurve" step="0.05" min="0" max="1" title="0 = linear, 1 = quadratic (thrust grows with rpm squared, like real props)"></div>
+  <div class="f"><label>Hover throttle</label><span class="mono" id="hoverThr"></span></div>
   <div class="f"><label>Thrust-to-weight</label><span class="mono" id="twr"></span></div>
   <div class="f"><label>Linear drag (N·s/m)</label><input type="number" id="dragLin" step="0.01" min="0"></div>
   <div class="f"><label>Quadratic drag (N·s²/m²)</label><input type="number" id="dragQuad" step="0.002" min="0"></div>
@@ -177,7 +179,7 @@ import * as THREE from 'three';
 const LS_KEY = 'fpvsp.cfg.v1';
 const DEFAULTS = {
   rates: { roll: [1.0, 0.70, 0.0], pitch: [1.0, 0.70, 0.0], yaw: [1.0, 0.70, 0.0] },
-  mass: 650, thrust: 4800, dragLin: 0.05, dragQuad: 0.016, tau: 25,
+  mass: 650, thrust: 4800, thrCurve: 0.85, dragLin: 0.05, dragQuad: 0.016, tau: 25,
   tilt: 25, fov: 120, pt: 0.14, fog: 0.0022, den: 1.0,
   src: 'auto', mode: '2', gp: 0, view: 'lowpoly', texFilter: 'n64', balAuto: 'off',
   map: { throttle: { axis: 2, inv: false, dz: 0.0 }, yaw: { axis: 3, inv: false, dz: 0.03 },
@@ -1323,7 +1325,7 @@ function step(dt, inp) {
   const cr = bfRate(inp.roll, cfg.rates.roll) * D2R, cp = bfRate(inp.pitch, cfg.rates.pitch) * D2R, cy = -bfRate(inp.yaw, cfg.rates.yaw) * D2R;
   const k = Math.min(1, dt / (cfg.tau / 1000));
   st.w.x += (cr - st.w.x) * k; st.w.y += (cp - st.w.y) * k; st.w.z += (cy - st.w.z) * k;
-  const T = inp.throttle * Tmax;
+  const T = thrOut(inp.throttle) * Tmax;
   if (st.mode === 'held') { if (inp.throttle > 0.08) st.mode = 'fly'; else return; }
   const ang = st.w.length() * dt;
   if (ang > 1e-9) { _ax.copy(st.w).normalize(); _dq.setFromAxisAngle(_ax, ang); st.q.multiply(_dq).normalize(); }
@@ -1467,8 +1469,11 @@ function buildRates() {
   updMax();
 }
 function updMax() { for (const ax of ['roll', 'pitch', 'yaw']) $('max_' + ax).textContent = Math.round(bfRate(1, cfg.rates[ax])) + '°'; }
+// empuxo de hélice cresce com o quadrado da rotação: com curva 0,85 o drone paira perto de 30% de throttle, como um 5" real
+function thrOut(t) { const q = Math.min(1, Math.max(0, cfg.thrCurve ?? 0.85)); return t * (1 - q) + t * t * q; }
+function hoverThr() { const r = cfg.mass / cfg.thrust, q = Math.min(1, Math.max(0, cfg.thrCurve ?? 0.85)); if (q < 1e-6) return r; return (-(1 - q) + Math.sqrt((1 - q) ** 2 + 4 * q * r)) / (2 * q); }
 function bindNum(id, key) { const el = $(id); el.value = cfg[key]; el.oninput = () => { const v = parseFloat(el.value); if (!Number.isNaN(v)) { cfg[key] = v; updTwr(); save(); } }; }
-function updTwr() { $('twr').textContent = (cfg.thrust / cfg.mass).toFixed(1) + ' : 1'; }
+function updTwr() { $('twr').textContent = (cfg.thrust / cfg.mass).toFixed(1) + ' : 1'; const h = $('hoverThr'); if (h) h.textContent = Math.round(hoverThr() * 100) + '%'; }
 function bindRange(id, key, fmt, apply) {
   const el = $(id), out = $('v' + id[0].toUpperCase() + id.slice(1));
   el.value = cfg[key]; out.textContent = fmt(cfg[key]);
@@ -1500,7 +1505,7 @@ function buildOpts() {
   $('bBalRegen').onclick = () => lpBal.regen(); $('balAuto').value = cfg.balAuto; $('balAuto').onchange = e => { cfg.balAuto = e.target.value; save(); };
   $('outerGround').value = cfg.outerGround; $('outerGround').onchange = e => { cfg.outerGround = e.target.value; applyOuter(); save(); };
   $('crashMode').value = cfg.crashMode; $('crashMode').onchange = e => { cfg.crashMode = e.target.value; save(); };
-  bindNum('mass', 'mass'); bindNum('thrust', 'thrust'); bindNum('dragLin', 'dragLin'); bindNum('dragQuad', 'dragQuad'); bindNum('tau', 'tau'); updTwr();
+  bindNum('mass', 'mass'); bindNum('thrust', 'thrust'); bindNum('thrCurve', 'thrCurve'); bindNum('dragLin', 'dragLin'); bindNum('dragQuad', 'dragQuad'); bindNum('tau', 'tau'); updTwr();
   bindRange('tilt', 'tilt', v => v + '°', () => { applyCamera(); markTilt(); });
   bindRange('fov', 'fov', v => v + '°', applyCamera);
   bindRange('pt', 'pt', v => v.toFixed(2) + ' m', applyVisual);
