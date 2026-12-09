@@ -14,7 +14,8 @@ def rep(s, old, new, count=1):
 
 BTN_OLD = '<div id="bar">\n'
 def with_selector(s, label, href):
-    if 'id="bOther"' in s: return s
+    import re as _re
+    s = _re.sub(r'  <button id="bOther"[^\n]*\n', '', s)
     return rep(s, BTN_OLD, BTN_OLD + f'  <button id="bOther" onclick="location.href=\'{href}\'" title="Switch map">{label}</button>\n')
 
 s = src
@@ -58,7 +59,8 @@ s = rep(s, "if (st.v.length() < 2.5 && _up.z > 0.8 && st.v.z <= 0.5)", "if (st.v
 # mais precisão de profundidade de longe (menos faces piscando)
 s = rep(s, "new THREE.PerspectiveCamera(90, innerWidth / innerHeight, 0.05, 3000);", "new THREE.PerspectiveCamera(90, innerWidth / innerHeight, 0.2, 3000);")
 # fogos no laço de desenho
-s = rep(s, "  lpBal(); renderer.render(scene, camera);", "  lpBal(); if (window.__fwTick) window.__fwTick(); renderer.render(scene, camera);")
+if "  lpBal(); renderView();" in s: s = rep(s, "  lpBal(); renderView();", "  lpBal(); if (window.__fwTick) window.__fwTick(); renderView();")
+else: s = rep(s, "  lpBal(); renderer.render(scene, camera);", "  lpBal(); if (window.__fwTick) window.__fwTick(); renderer.render(scene, camera);")
 # módulo do palco/público antes da colisão
 s = rep(s, "/* ---------- colisão low-poly ---------- */", mod + "\n/* ---------- colisão low-poly ---------- */")
 s = rep(s, "Map data: PMSP LiDAR · GeoSampa (PMSP) · © OpenStreetMap contributors · Facade colours from Mapillary images (CC-BY-SA) · Wall paintings are made up · Elis tribute illustration made with an image AI", "Buildings: © OpenStreetMap contributors (ODbL) · avenue, stage and crowd drawn by hand, not to scale")
