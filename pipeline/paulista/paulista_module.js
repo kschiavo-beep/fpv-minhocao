@@ -70,7 +70,7 @@ if (LPJ.paulista) {
   applyTexFilter();
 
   /* ---------- fogos de artifício: sobem de trás do palco, estouram acima dos prédios e alguns rente ao skyline ---------- */
-  const F = PJ.fw, MAXP = 24000;
+  const F = PJ.fw, MAXP = 8000;
   const fPos = new Float32Array(MAXP * 3), fCol = new Float32Array(MAXP * 3), fVel = new Float32Array(MAXP * 3), fBase = new Float32Array(MAXP * 3);
   const fLife = new Float32Array(MAXP), fMax = new Float32Array(MAXP), fDrag = new Float32Array(MAXP), fGrav = new Float32Array(MAXP), fTw = new Float32Array(MAXP);
   for (let i = 0; i < MAXP; i++) fPos[i * 3 + 2] = -1e4;
@@ -96,10 +96,10 @@ if (LPJ.paulista) {
     if (skyline) { const sg = fr() < 0.5 ? 1 : -1; ty = sg * (F.front + 10 + fr() * 60); tx = x0 + 40 + fr() * 260; tz = F.skyline * (0.82 + fr() * 0.28); }
     const T = 2.4 + fr() * 1.2, g = 9.8;
     shells.push({ x: x0, y: y0, z: 2, vx: (tx - x0) / T, vy: (ty - y0) / T, vz: (tz - 2) / T + 0.5 * g * T, t: T, kind: Math.floor(fr() * 5),
-      c1: PAL[Math.floor(fr() * PAL.length)], c2: PAL[Math.floor(fr() * PAL.length)], R: (skyline ? 0.8 : 1) * (55 + fr() * 50) });
+      c1: PAL[Math.floor(fr() * PAL.length)], c2: PAL[Math.floor(fr() * PAL.length)], R: (skyline ? 0.8 : 1) * (28 + fr() * 25) });
   }
   function explode(sh) {
-    const { x, y, z, kind, c1, c2, R } = sh, n = kind === 3 ? 220 : 460;
+    const { x, y, z, kind, c1, c2, R } = sh, n = kind === 3 ? 55 : 115;
     const ax = fr() * 6.28, tilt = fr() * 1.2;
     for (let k = 0; k < n; k++) {
       let dx, dy, dz;
@@ -109,7 +109,7 @@ if (LPJ.paulista) {
       if (kind === 3) spark(x, y, z, dx * sp * 0.7, dy * sp * 0.7, dz * sp * 0.7, [1, .72, .3], 3.6 + fr(), 0.9, 6.5, 0);   // salgueiro dourado
       else spark(x, y, z, dx * sp, dy * sp, dz * sp, col, 1.8 + fr() * 0.9, 1.6, 9, kind === 4 ? 1 : 0);   // peônia, anel, duas cores, crisântemo cintilante
     }
-    for (let k = 0; k < 30; k++) spark(x, y, z, (fr() - .5) * 8, (fr() - .5) * 8, (fr() - .5) * 8, [1, 1, .9], 0.25, 0, 0, 0);   // clarão
+    for (let k = 0; k < 10; k++) spark(x, y, z, (fr() - .5) * 8, (fr() - .5) * 8, (fr() - .5) * 8, [1, 1, .9], 0.25, 0, 0, 0);   // clarão
     boom(Math.hypot(x - st.p.x, y - st.p.y, z - st.p.z));
     burstLight(x, y, z, c1);
   }
