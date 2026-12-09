@@ -159,6 +159,7 @@
         <tbody id="mapBody"></tbody>
       </table>
       <div class="f" style="margin-top:8px"><label>Reset button</label><div style="display:flex;gap:4px"><span class="mono" id="rstBtn" style="min-width:24px">—</span><button id="bRstBtn">Detect</button></div></div>
+      <div class="f"><label>Pause button</label><div style="display:flex;gap:4px"><span class="mono" id="pauBtn" style="min-width:24px">—</span><button id="bPauBtn">Detect</button></div></div>
       <div class="f"><label>Camera button</label><div style="display:flex;gap:4px"><span class="mono" id="tiltBtnL" style="min-width:24px">—</span><button id="bTiltBtn">Detect</button></div></div>
       <div class="f"><label>Camera axis</label><select id="camMode"><option value="relative">relative (push to tilt, release to keep)</option><option value="absolute">absolute (axis position = angle)</option><option value="steps">steps (switch: 20/25/…/45°)</option></select></div>
       <div class="f"><label>Tilt speed °/s</label><input type="number" id="camRate" min="2" max="120" step="1"></div>
@@ -186,7 +187,7 @@ const DEFAULTS = {
   src: 'auto', mode: '2', gp: 0, view: 'lowpoly', texFilter: 'n64', balAuto: 'off',
   map: { throttle: { axis: 2, inv: false, dz: 0.0 }, yaw: { axis: 3, inv: false, dz: 0.03 },
          pitch: { axis: 1, inv: false, dz: 0.02 }, roll: { axis: 0, inv: false, dz: 0.02 } },
-  ext: {}, resetBtn: -1, tiltBtn: -1, tiltAxis: 4, tiltEdge: 'rise', camMode: 'relative', camRate: 25, camMin: 0, camMax: 60, outerGround: 'hidden', spawn: null, crashMode: 'bounce',
+  ext: {}, resetBtn: -1, pauseBtn: -1, tiltBtn: -1, tiltAxis: 4, tiltEdge: 'rise', camMode: 'relative', camRate: 25, camMin: 0, camMax: 60, outerGround: 'hidden', spawn: null, crashMode: 'bounce',
 };
 const clone = o => JSON.parse(JSON.stringify(o));
 let cfg = clone(DEFAULTS);
@@ -1648,7 +1649,7 @@ function fnValue(pad, fn) {
   if (fn === 'throttle') { v = (v + 1) / 2; return v < mp.dz ? 0 : (v - mp.dz) / (1 - mp.dz); }
   const a = Math.abs(v); return a < mp.dz ? 0 : Math.sign(v) * (a - mp.dz) / (1 - mp.dz);
 }
-let lastRstPressed = false, lastTiltPressed = true, lastTiltAx = null, tiltBase = [], tiltAxPrev = null, tiltSaveT = 0, tiltMoving = false;
+let lastRstPressed = false, lastPauPressed = true, lastTiltPressed = true, lastTiltAx = null, tiltBase = [], tiltAxPrev = null, tiltSaveT = 0, tiltMoving = false;
 const tiltLabel = () => cfg.tiltAxis >= 0 ? 'axis ' + cfg.tiltAxis : cfg.tiltBtn >= 0 ? 'button ' + cfg.tiltBtn : '—';
 function readInput(dt) {
   updKeyboard(dt);
@@ -1656,6 +1657,9 @@ function readInput(dt) {
   const useKb = cfg.src === 'keyboard' || (cfg.src === 'auto' && (!pad || performance.now() - lastKeyT < 1500));
   if (pad && cfg.resetBtn >= 0 && pad.buttons[cfg.resetBtn]) {
     const pr = pad.buttons[cfg.resetBtn].pressed; if (pr && !lastRstPressed) reset(); lastRstPressed = pr;
+  }
+  if (pad && !pauDetect && cfg.pauseBtn >= 0 && pad.buttons[cfg.pauseBtn]) {   // botão de pausa do rádio: liga/desliga a pausa
+    const pr = pad.buttons[cfg.pauseBtn].pressed; if (pr && !lastPauPressed) paused = !paused; lastPauPressed = pr;
   }
   const camLo = Math.min(cfg.camMin, cfg.camMax), camHi = Math.max(cfg.camMin, cfg.camMax);
   if (pad && !tiltDetect && cfg.tiltAxis >= 0 && pad.axes[cfg.tiltAxis] !== undefined && cfg.camMode === 'relative') {
@@ -1759,13 +1763,13 @@ function buildOpts() {
   bindRange('den', 'den', v => Math.round(v * 100) + '%', applyVisual);
 }
 $('bDefaults').onclick = () => {
-  const keep = { map: cfg.map, ext: cfg.ext, src: cfg.src, mode: cfg.mode, gp: cfg.gp, resetBtn: cfg.resetBtn, tiltBtn: cfg.tiltBtn, tiltAxis: cfg.tiltAxis, tiltEdge: cfg.tiltEdge, camMode: cfg.camMode, camRate: cfg.camRate, camMin: cfg.camMin, camMax: cfg.camMax, spawn: cfg.spawn };
+  const keep = { map: cfg.map, ext: cfg.ext, src: cfg.src, mode: cfg.mode, gp: cfg.gp, resetBtn: cfg.resetBtn, pauseBtn: cfg.pauseBtn, tiltBtn: cfg.tiltBtn, tiltAxis: cfg.tiltAxis, tiltEdge: cfg.tiltEdge, camMode: cfg.camMode, camRate: cfg.camRate, camMin: cfg.camMin, camMax: cfg.camMax, spawn: cfg.spawn };
   cfg = Object.assign(clone(DEFAULTS), keep); save(); buildOpts(); applyCamera(); applyVisual();
 };
 
 /* ================= calibration ================= */
 const FN_NAMES = { throttle: 'Throttle', yaw: 'Yaw', pitch: 'Pitch', roll: 'Roll' };
-let extRec = false, wizStep = -1, baseline = null, rstDetect = false, tiltDetect = false;
+let extRec = false, wizStep = -1, baseline = null, rstDetect = false, pauDetect = false, tiltDetect = false;
 function wizOrder() { return ['throttle', 'yaw', 'pitch', 'roll']; }
 function wizText(fn) {
   const left = cfg.mode === '2' ? { throttle: 1, yaw: 1 } : { pitch: 1, yaw: 1 };
@@ -1827,6 +1831,7 @@ function buildCalib() {
   $('src').value = cfg.src; $('src').onchange = e => { cfg.src = e.target.value; save(); };
   $('mode').value = cfg.mode; $('mode').onchange = e => { cfg.mode = e.target.value; save(); renderWiz(); };
   $('rstBtn').textContent = cfg.resetBtn >= 0 ? 'button ' + cfg.resetBtn : '—';
+  $('pauBtn').textContent = cfg.pauseBtn >= 0 ? 'button ' + cfg.pauseBtn : '—';
   $('tiltBtnL').textContent = tiltLabel();
   $('camMode').value = cfg.camMode; $('camMode').onchange = e => { cfg.camMode = e.target.value; lastTiltAx = null; tiltAxPrev = null; save(); };
   for (const k of ['camRate', 'camMin', 'camMax']) { $(k).value = cfg[k]; $(k).oninput = e => { const v = parseFloat(e.target.value); if (!Number.isNaN(v)) { cfg[k] = k === 'camRate' ? Math.max(2, Math.min(120, v)) : Math.max(0, Math.min(80, v)); tiltAxPrev = null; save(); } }; }
@@ -1842,6 +1847,7 @@ $('bExt').onclick = () => {
 };
 $('bExtReset').onclick = () => { cfg.ext = {}; extRec = false; $('bExt').textContent = 'Record endpoints'; $('bExt').classList.remove('primary'); $('extMsg').textContent = 'Endpoints cleared: using the raw -1 to 1 range.'; save(); };
 $('bRstBtn').onclick = () => { rstDetect = true; $('rstBtn').textContent = 'press…'; };
+$('bPauBtn').onclick = () => { pauDetect = true; lastPauPressed = true; $('pauBtn').textContent = 'press…'; };
 $('bTiltBtn').onclick = () => { const p = getPad(); tiltBase = p ? p.axes.slice() : []; tiltDetect = true; $('tiltBtnL').textContent = 'press…'; };
 function updCalibLive() {
   const pad = getPad(); const box = $('axesLive');
@@ -1850,6 +1856,7 @@ function updCalibLive() {
       : '<div class="muted">No controller. In Chrome, the radio only shows up after you move a stick or press a button.</div>'; return; }
   if (extRec) pad.axes.forEach((v, i) => { const e = cfg.ext[i] || (cfg.ext[i] = [v, v]); e[0] = Math.min(e[0], v); e[1] = Math.max(e[1], v); });
   if (rstDetect) { const b = pad.buttons.findIndex(b => b.pressed); if (b >= 0) { cfg.resetBtn = b; rstDetect = false; save(); $('rstBtn').textContent = 'button ' + b; } }
+  if (pauDetect) { const b = pad.buttons.findIndex(b => b.pressed); if (b >= 0) { cfg.pauseBtn = b; pauDetect = false; save(); $('pauBtn').textContent = 'button ' + b; } }
   if (tiltDetect) {
     const b = pad.buttons.findIndex(b => b.pressed);
     const sticks = ['throttle', 'yaw', 'pitch', 'roll'].map(f => cfg.map[f].axis);
@@ -1993,7 +2000,7 @@ function frame(now) {
   $('hTime').textContent = fmtT(st.flightTime);
   $('hBest').textContent = st.best ? 'best ' + fmtT(st.best) : 'best —';
   let s = '';
-  if (paused) s = 'PAUSED<small>Space resumes · R restarts</small>';
+  if (paused) s = `PAUSED<small>${cfg.pauseBtn >= 0 ? 'Space or the pause button resumes' : 'Space resumes'} · R restarts</small>`;
   else if (st.mode === 'crash' || st.crashT > 0) s = `<span style="color:var(--bad)">CRASH</span><small>${st.crashMsg}</small>`;
   else if (st.mode === 'held') s = `<small>${cfg.spawn ? 'Custom start point' : 'Paulista, in front of the stage'} · raise the throttle to take off</small>`;
   else if (st.mode === 'landed') s = '<small>Landed</small>';
