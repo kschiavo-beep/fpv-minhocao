@@ -181,7 +181,7 @@ const LS_KEY = 'fpvsp.cfg.v1';
 const DEFAULTS = {
   rates: { roll: [1.0, 0.70, 0.0], pitch: [1.0, 0.70, 0.0], yaw: [1.0, 0.70, 0.0] },
   mass: 650, thrust: 4800, thrCurve: 0.85, dragLin: 0.05, dragQuad: 0.016, tau: 25,
-  tilt: 25, fov: 150, lens: 'fisheye', pt: 0.14, fog: 0.0022, den: 1.0,
+  tilt: 25, fov: 160, lens: 'fisheye', fovDiag: 1, pt: 0.14, fog: 0.0022, den: 1.0,
   src: 'auto', mode: '2', gp: 0, view: 'lowpoly', texFilter: 'n64', balAuto: 'off',
   map: { throttle: { axis: 2, inv: false, dz: 0.0 }, yaw: { axis: 3, inv: false, dz: 0.03 },
          pitch: { axis: 1, inv: false, dz: 0.02 }, roll: { axis: 0, inv: false, dz: 0.02 } },
@@ -189,7 +189,8 @@ const DEFAULTS = {
 };
 const clone = o => JSON.parse(JSON.stringify(o));
 let cfg = clone(DEFAULTS);
-try { const s = localStorage.getItem(LS_KEY); if (s) cfg = Object.assign(clone(DEFAULTS), JSON.parse(s)); } catch (e) {}
+try { const s = localStorage.getItem(LS_KEY); if (s) { const o = JSON.parse(s); if (!('lens' in o) || !o.fovDiag) { delete o.fov; o.fovDiag = 1; } cfg = Object.assign(clone(DEFAULTS), o); } } catch (e) {}
+// configs salvas antes da lente olho de peixe guardavam o FOV horizontal (120): passam para o FOV diagonal padrão
 for (const k of ['roll', 'pitch', 'yaw']) if (!cfg.rates[k]) cfg.rates[k] = clone(DEFAULTS.rates[k]);
 for (const k of ['throttle', 'yaw', 'pitch', 'roll']) if (!cfg.map[k]) cfg.map[k] = clone(DEFAULTS.map[k]);
 function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(cfg)); } catch (e) {} }
