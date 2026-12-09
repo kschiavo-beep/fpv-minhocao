@@ -1119,12 +1119,13 @@ if (LPJ.paulista) {
   }
   function launch() {
     const skyline = fr() < 0.3;   // ~30% estoura rente ao topo dos prédios, sobre as fachadas
-    const x0 = F.x0 + fr() * (F.x1 - F.x0), y0 = (fr() - 0.5) * 2 * F.yw;
-    let tx = x0 + (fr() - 0.5) * 60, ty = y0 * 0.6 + (fr() - 0.5) * 30, tz = F.skyline * 0.95 + fr() * (F.top * 1.2 - F.skyline * 0.95);
-    if (skyline) { const sg = fr() < 0.5 ? 1 : -1; ty = sg * (F.front + 10 + fr() * 60); tx = x0 + 40 + fr() * 260; tz = F.skyline * (0.82 + fr() * 0.28); }
+    // todos saem do mesmo ponto, logo atrás do palco, e se abrem em leque no céu
+    const LX = (S.u0 - 30) * (PJ.S || 1), x0 = LX + (fr() - 0.5) * 8, y0 = (fr() - 0.5) * 8;
+    let tx = LX - 40 + (fr() - 0.5) * 220, ty = (fr() - 0.5) * 2 * F.yw * 1.4, tz = F.skyline * 0.95 + fr() * (F.top * 1.2 - F.skyline * 0.95);
+    if (skyline) { const sg = fr() < 0.5 ? 1 : -1; ty = sg * (F.front + 10 + fr() * 60); tx = LX + 20 + fr() * 200; tz = F.skyline * (0.82 + fr() * 0.28); }
     const T = 2.4 + fr() * 1.2, g = 9.8;
     shells.push({ x: x0, y: y0, z: 2, vx: (tx - x0) / T, vy: (ty - y0) / T, vz: (tz - 2) / T + 0.5 * g * T, t: T, kind: Math.floor(fr() * 5),
-      c1: PAL[Math.floor(fr() * PAL.length)], c2: PAL[Math.floor(fr() * PAL.length)], R: (skyline ? 0.8 : 1) * (28 + fr() * 25) });
+      c1: PAL[Math.floor(fr() * PAL.length)], c2: PAL[Math.floor(fr() * PAL.length)], R: (skyline ? 0.8 : 1) * (55 + fr() * 50) });
   }
   function explode(sh) {
     const { x, y, z, kind, c1, c2, R } = sh, n = kind === 3 ? 55 : 115;
@@ -1192,8 +1193,8 @@ if (LPJ.paulista) {
   const stageL = new THREE.PointLight(0xff5ab4, 900, 140 * (PJ.S || 1), 1.2); stageL.position.set((S.u0 + 6) * (PJ.S || 1), 0, 10 * (PJ.S || 1)); lpGroup.add(stageL);
   const flashL = new THREE.PointLight(0xffffff, 0, 1400, 0); lpGroup.add(flashL);
   let plNext = 3; const plLife = new Float32Array(PL_N), plBase = PCV.map(c => c.clone());
-  function burstLight(x, y, z, c) { const i = plNext; plNext = plNext + 1 >= PL_N ? 3 : plNext + 1; PLV[i].set(x, y, z, 750); plBase[i].setRGB(c[0], c[1], c[2]).multiplyScalar(6.0); plLife[i] = 1;
-    flashL.position.set(x, y, z); flashL.color.setRGB(c[0], c[1], c[2]); flashL.intensity = 4.5; }
+  function burstLight(x, y, z, c) { const i = plNext; plNext = plNext + 1 >= PL_N ? 3 : plNext + 1; PLV[i].set(x, y, z, 650); plBase[i].setRGB(c[0], c[1], c[2]).multiplyScalar(2.6); plLife[i] = 1;
+    flashL.position.set(x, y, z); flashL.color.setRGB(c[0], c[1], c[2]); flashL.intensity = 2.5; }
   window.__fwTick = () => {
     const now = performance.now(), dt = Math.min(0.05, (now - fLast) / 1000), t = now / 1000; fLast = now;
     fPts.visible = cfg.view === 'lowpoly' || cfg.view === 'mesh' || cfg.view === 'both';
