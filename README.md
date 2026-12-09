@@ -1,4 +1,4 @@
-﻿# FPV Minhocão
+# FPV Minhocão
 
 **▶ Play: https://kschiavo-beep.github.io/fpv-minhocao/**
 
@@ -26,6 +26,18 @@ controller) with Betaflight-style rates and calibration.
 | **Settings** panel | textures (N64 smooth / pixel), outside ground, balloons (regenerate / auto-regenerate) |
 
 Hit every one of the 150 balloons for a prize.
+
+## Second map: Réveillon na Paulista
+
+**▶ Play: https://kschiavo-beep.github.io/fpv-minhocao/paulista.html** (or the map button at the top right of either page)
+
+New Year's Eve on Avenida Paulista, at night, in the same low-poly style: a deep canyon of lit-up towers, a stage with
+LED panels and searchlights, 9,000 people in front of it and fireworks rising from behind the stage, some bursting
+above the skyline and some right at rooftop level. No balloons here.
+
+No LiDAR this time: buildings are OpenStreetMap footprints as boxes, and the avenue, bike lane, stage and crowd are
+drawn by hand, not to scale. The world is 2x larger than real life (gravity, thrust and drag scaled to match) and the
+towers are taller again. Scripts in `pipeline/paulista/`.
 
 ![Murals in eight styles](docs/murals.jpg)
 ![Balloons and confetti](docs/balloons.jpg)
