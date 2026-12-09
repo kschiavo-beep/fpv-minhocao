@@ -134,10 +134,10 @@ if (LPJ.paulista) {
         ' vec3 c = h < 0.18 ? mix(hor, mid, smoothstep(-0.05, 0.18, h)) : mix(mid, top, smoothstep(0.18, 0.75, h)); gl_FragColor = vec4(c, 1.0);\n #include <colorspace_fragment>\n }' });
     const skyGrp = new THREE.Group(); scene.add(skyGrp); const sky = new THREE.Mesh(skyG, skyM); sky.renderOrder = -10; skyGrp.add(sky);
     const NSt = 2600, sp = new Float32Array(NSt * 3), scol = new Float32Array(NSt * 3);
-    for (let i = 0; i < NSt; i++) { const u = 0.08 + Math.random() * 0.92, a = Math.random() * 6.28, r = Math.sqrt(1 - u * u), b = 0.4 + Math.random() * 0.6;
+    for (let i = 0; i < NSt; i++) { const u = 0.08 + Math.random() * 0.92, a = Math.random() * 6.28, r = Math.sqrt(1 - u * u), b = 0.6 + Math.random() * 0.6;
       sp[i * 3] = r * Math.cos(a) * 2350; sp[i * 3 + 1] = u * 2350; sp[i * 3 + 2] = r * Math.sin(a) * 2350; scol[i * 3] = b; scol[i * 3 + 1] = b; scol[i * 3 + 2] = b * (0.9 + Math.random() * 0.2); }
     const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setAttribute('color', new THREE.BufferAttribute(scol, 3));
-    const stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 1.3, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false, transparent: true, map: spr, blending: THREE.AdditiveBlending }));
+    const stars = new THREE.Points(sg, new THREE.PointsMaterial({ size: 2.4, sizeAttenuation: false, vertexColors: true, fog: false, depthWrite: false, transparent: true, map: spr, blending: THREE.AdditiveBlending }));
     stars.renderOrder = -9; skyGrp.add(stars);
     const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: spr, color: 0xfff6dd, fog: false, depthWrite: false }));
     moon.scale.set(120, 120, 1); moon.position.set(900, 1250, -1800); moon.renderOrder = -8; skyGrp.add(moon);
