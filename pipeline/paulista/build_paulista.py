@@ -140,7 +140,13 @@ for sg in (1, -1):
 # torres de vídeo e postes de estádio no canteiro
 TOWERS = [60, 150, 240, 330]
 posts = [u for u in range(-250, 431, 40) if not (-22 < u < 6) and all(abs(u - t) > 8 for t in TOWERS)]
-for u in TOWERS: raster_box(u - 0.4, u + 0.4, -0.4, 0.4, 12.0); raster_box(u - 0.4, u + 0.4, -3.4, 3.4, 12.0)
+# torres de vídeo: o poste colide até a base da tela; a tela é uma "laje" suspensa (dá para passar por baixo)
+DT = np.zeros((NS, NW), np.uint16); DB = DT.copy()
+for u in TOWERS:
+    raster_box(u - 0.4, u + 0.4, -0.4, 0.4, 8.2)
+    i0, i1 = int(np.floor((u - 0.45) * S - U0 * S)), int(np.ceil((u + 0.45) * S - U0 * S))
+    j0, j1 = int(np.floor(-3.5 * S + HALF)), int(np.ceil(3.5 * S + HALF))
+    DT[i0:i1 + 1, j0:j1 + 1] = q16(12.0 * S); DB[i0:i1 + 1, j0:j1 + 1] = q16(8.0 * S)
 for u in posts: raster_box(u - 0.25, u + 0.25, -0.25, 0.25, 16.0)
 lamps = [u for u in range(-250, 431, 30)]
 for u in lamps:
@@ -202,7 +208,7 @@ def b64gz(bts): return base64.b64encode(gzip.compress(bts, 9)).decode()
 mesh_bytes = q16(hmesh).tobytes() + rgb.tobytes()
 spine = np.zeros((NS, 5), np.float32); spine[:, 0] = ui; spine[:, 3] = 1.0
 pts_bytes = pq.tobytes() + pc.astype(np.uint8).tobytes()
-G = q16(ground); DT = np.zeros((NS, NW), np.uint16); DB = DT.copy()
+G = q16(ground)
 BL = np.where(bld > 0.05, q16(bld), 0).astype(np.uint16)
 parts, layout, ofs = [], {}, 0
 for name, arr in (("ground", G), ("dtop", DT), ("dbot", DB), ("bld", BL), ("type", T)):

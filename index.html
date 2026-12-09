@@ -114,7 +114,8 @@
   <div class="f"><label>Outside ground</label><select id="outerGround"><option value="hidden">hidden (sky all around)</option><option value="visible">visible (street level)</option></select></div>
   <div class="f"><label>Textures</label><select id="texFilter"><option value="n64">N64 (smooth)</option><option value="pixel">pixel</option></select></div>
   <div class="f"><label>Balloons</label><div style="display:flex;gap:4px"><button id="bBalRegen">Regenerate</button><select id="balAuto"><option value="off">no auto-regenerate</option><option value="on">auto-regenerate (25 s)</option></select></div></div>
-  <div class="f"><label>Horizontal FOV</label><span class="mono" id="vFov"></span><input type="range" id="fov" min="60" max="160" step="1"></div>
+  <div class="f"><label>Lens</label><select id="lens"><option value="fisheye">fisheye (like an FPV camera)</option><option value="rectilinear">rectilinear (straight lines)</option></select></div>
+  <div class="f"><label id="fovL">FOV</label><span class="mono" id="vFov"></span><input type="range" id="fov" min="60" max="170" step="1"></div>
   <h3>Visual</h3>
   <div class="f"><label>Point size</label><span class="mono" id="vPt"></span><input type="range" id="pt" min="0.03" max="0.6" step="0.01"></div>
   <div class="f"><label>Fog</label><span class="mono" id="vFog"></span><input type="range" id="fog" min="0" max="0.008" step="0.0002"></div>
@@ -180,7 +181,7 @@ const LS_KEY = 'fpvsp.cfg.v1';
 const DEFAULTS = {
   rates: { roll: [1.0, 0.70, 0.0], pitch: [1.0, 0.70, 0.0], yaw: [1.0, 0.70, 0.0] },
   mass: 650, thrust: 4800, thrCurve: 0.85, dragLin: 0.05, dragQuad: 0.016, tau: 25,
-  tilt: 25, fov: 120, pt: 0.14, fog: 0.0022, den: 1.0,
+  tilt: 25, fov: 150, lens: 'fisheye', pt: 0.14, fog: 0.0022, den: 1.0,
   src: 'auto', mode: '2', gp: 0, view: 'lowpoly', texFilter: 'n64', balAuto: 'off',
   map: { throttle: { axis: 2, inv: false, dz: 0.0 }, yaw: { axis: 3, inv: false, dz: 0.03 },
          pitch: { axis: 1, inv: false, dz: 0.02 }, roll: { axis: 0, inv: false, dz: 0.02 } },
@@ -1216,11 +1217,41 @@ drone.add(camera);
 // camera: looks along body +x (forward), body +z is image "up"
 const qBasis = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(
   new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(-1, 0, 0)));
+/* ---------- lente olho de peixe (equidistante): render reto em alta resolução + curvatura num quadro só ---------- */
+const FISH = { theta: 1.2, rt: null, w: 0, h: 0 };
+const fishScene = new THREE.Scene(), fishCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const fishMat = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false,
+  uniforms: { tSrc: { value: null }, uAspect: { value: 1 }, uTheta: { value: 1 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: `uniform sampler2D tSrc; uniform float uAspect, uTheta; varying vec2 vUv;
+    void main(){ float hd = 0.5 * sqrt(uAspect * uAspect + 1.0); vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0) / hd; float r = length(p);
+      vec2 q = r > 1e-5 ? p / r * tan(r * uTheta) / tan(uTheta) : p; vec2 uv = q * hd / vec2(uAspect, 1.0) + 0.5;
+      gl_FragColor = texture2D(tSrc, uv);
+      #include <colorspace_fragment>
+    }` });
+fishScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), fishMat));
+function renderView() {
+  if ((cfg.lens || 'fisheye') !== 'fisheye') { renderer.render(scene, camera); return; }
+  const c = renderer.domElement, k = Math.min(1.6, 3200 / Math.max(1, c.width)), w = Math.round(c.width * k), h = Math.round(c.height * k);
+  if (!FISH.rt || FISH.w !== w || FISH.h !== h) {
+    if (FISH.rt) FISH.rt.dispose();
+    FISH.rt = new THREE.WebGLRenderTarget(w, h, { colorSpace: THREE.SRGBColorSpace, samples: 0 }); FISH.rt.texture.generateMipmaps = false;
+    FISH.rt.texture.minFilter = THREE.LinearFilter; FISH.rt.texture.magFilter = THREE.LinearFilter; FISH.w = w; FISH.h = h;
+  }
+  renderer.setRenderTarget(FISH.rt); renderer.render(scene, camera); renderer.setRenderTarget(null);
+  fishMat.uniforms.tSrc.value = FISH.rt.texture; fishMat.uniforms.uAspect.value = c.width / c.height; fishMat.uniforms.uTheta.value = FISH.theta;
+  renderer.render(fishScene, fishCam);
+}
 function applyCamera() {
   const qTilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -THREE.MathUtils.degToRad(cfg.tilt));
   camera.quaternion.copy(qTilt).multiply(qBasis);
-  const aspect = innerWidth / innerHeight;
-  const vfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(cfg.fov) / 2) / aspect);
+  const aspect = innerWidth / innerHeight, fish = (cfg.lens || 'fisheye') === 'fisheye';
+  let vfov;
+  if (fish) { // olho de peixe: FOV na diagonal; a cena é renderizada reta cobrindo a mesma diagonal e curvada depois
+    const hd = Math.min(THREE.MathUtils.degToRad(Math.min(cfg.fov, 170)) / 2, THREE.MathUtils.degToRad(80));
+    vfov = 2 * Math.atan(Math.tan(hd) / Math.hypot(aspect, 1)); FISH.theta = hd;
+  } else vfov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(cfg.fov) / 2) / aspect);
+  if ($('fovL')) $('fovL').textContent = fish ? 'Diagonal FOV' : 'Horizontal FOV';
   camera.fov = THREE.MathUtils.radToDeg(Math.min(vfov, THREE.MathUtils.degToRad(170)));
   camera.aspect = aspect; camera.updateProjectionMatrix();
   const h = renderer.domElement.height;
@@ -1501,6 +1532,7 @@ function buildTiltPre() {
 function buildOpts() {
   buildTiltPre();
   buildRates();
+  $('lens').value = cfg.lens || 'fisheye'; $('lens').onchange = e => { cfg.lens = e.target.value; applyCamera(); save(); };
   $('texFilter').value = cfg.texFilter; $('texFilter').onchange = e => { cfg.texFilter = e.target.value; applyTexFilter(); save(); };
   $('bBalRegen').onclick = () => lpBal.regen(); $('balAuto').value = cfg.balAuto; $('balAuto').onchange = e => { cfg.balAuto = e.target.value; save(); };
   $('outerGround').value = cfg.outerGround; $('outerGround').onchange = e => { cfg.outerGround = e.target.value; applyOuter(); save(); };
@@ -1734,7 +1766,7 @@ function frame(now) {
     else { acc += dt; while (acc >= DT) { step(DT, inp); acc -= DT; if (st.mode === 'crash') { acc = 0; break; } } }
   }
   drone.position.copy(st.p); drone.quaternion.copy(st.q);
-  lpBal(); renderer.render(scene, camera);
+  lpBal(); renderView();
   if ($('calib').classList.contains('open')) updCalibLive();
   if ($('mapP').classList.contains('open') && now - mapLast > 100) { mapLast = now; drawMap(); }
   // HUD
