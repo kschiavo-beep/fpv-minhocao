@@ -63,6 +63,15 @@ Se o sinal parar por meio segundo, o simulador age como se o rádio tivesse sido
 criptografado, sem retransmissão. Só passam posições de sticks e botões. O servidor do PeerJS e um servidor STUN do Google
 veem o seu IP público. Código: `bridge.html` (computador) e `bridge.js` (simulador).
 
+## Multiplayer: voo livre com amigos
+
+Em qualquer mapa, toque em **Multiplayer** e em **Host a room**, e mande o código ou o link. Até 8 drones por sala, todos no
+mesmo mapa, com rastro e nome. Sem colisão, e cada um estoura os seus próprios balões.
+
+Não há servidor do jogo: o navegador do host repassa as posições, então a sala acaba quando ele sai. O servidor público do
+PeerJS apresenta os aparelhos, sem retransmissão, e algumas redes (como dados móveis) podem bloquear a ligação direta. O host
+pode ver o IP de todos, e todos podem ver o do host, então jogue com quem você confia. Código: `mp.js`.
+
 ## Segundo mapa: Réveillon na Paulista
 
 **▶ Jogar: https://kschiavo-beep.github.io/fpv-minhocao/paulista.html** (ou o botão de mapa no alto, à direita)

@@ -60,6 +60,15 @@ If the signal stops for half a second, the simulator acts as if the radio was un
 with no relay. Only stick and button positions are sent. The PeerJS server and a Google STUN server see your public IP
 address. Code: `bridge.html` (computer) and `bridge.js` (simulator).
 
+## Multiplayer: free flight with friends
+
+Tap **Multiplayer** on either map, then **Host a room**, and send the code or the link. Up to 8 drones per room, all on the
+same map, with trails and names. No collisions, and everyone pops their own balloons.
+
+There is no game server: the host's browser passes the positions on, so the room ends when the host leaves. The public
+PeerJS server introduces the devices, with no relay, and some networks (such as mobile data) may block the direct link. The
+host can see every player's IP address, and players can see the host's, so play with people you trust. Code: `mp.js`.
+
 ## Second map: Réveillon na Paulista
 
 **▶ Play: https://kschiavo-beep.github.io/fpv-minhocao/paulista.html** (or the map button at the top right of either page)
