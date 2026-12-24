@@ -27,6 +27,18 @@ controller) with Betaflight-style rates and calibration.
 
 Hit every one of the 150 balloons for a prize.
 
+## Radio on a device that does not see it (Wi-Fi bridge)
+
+An iPad does not recognise some radios, such as the DJI FPV Remote Controller 3. The bridge borrows a computer that does:
+
+1. Plug the radio into the computer and open `bridge.html` there in Chrome. It shows a code.
+2. On the iPad, open the simulator, tap **Radio**, type the code under **Wi-Fi bridge** and tap **Connect**.
+3. Keep the bridge window visible on the computer. Both devices on the same Wi-Fi, not a guest network.
+
+Each code works once, for one device. The two pages meet through the public PeerJS server and then talk directly over an
+encrypted WebRTC channel, with no relay; only stick and button positions are sent. If the signal stops for half a second
+the simulator acts as if the radio was unplugged. Code: `bridge.html` (computer) and `bridge.js` (simulator).
+
 ## Second map: Réveillon na Paulista
 
 **▶ Play: https://kschiavo-beep.github.io/fpv-minhocao/paulista.html** (or the map button at the top right of either page)

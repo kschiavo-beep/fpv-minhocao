@@ -172,6 +172,7 @@
   </div>
 </div>
 
+<script src="bridge.js"></script>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
 </script>
@@ -1631,8 +1632,9 @@ function updKeyboard(dt) {
 }
 let padBlocked = false;
 function listPads() {
-  try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(Boolean); }
-  catch (e) { padBlocked = true; return []; }
+  const br = window.fpvBridgePad && window.fpvBridgePad();   // radio plugged into another computer (bridge.js)
+  try { return [...(navigator.getGamepads ? navigator.getGamepads() : []), br].filter(Boolean); }
+  catch (e) { padBlocked = true; return br ? [br] : []; }
 }
 function getPad() {
   const pads = listPads();
