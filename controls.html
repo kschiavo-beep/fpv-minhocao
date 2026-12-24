@@ -34,7 +34,7 @@ button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .lab{font-size:13px;font-weight:700;fill:var(--dim)} .lab.on{fill:var(--k)}
 .arr{fill:#25324a} .arr.on{fill:var(--k);filter:drop-shadow(0 0 5px var(--k))}
 #dial{margin:8px auto 0;display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;color:var(--dim)}
-#dial svg{width:150px;height:30px} #dial.on{color:var(--hot);font-weight:700}
+#dial svg{width:110px;height:30px} #dial button{font-weight:700;margin-left:4px} #dial.on{color:var(--hot);font-weight:700}
 #txt{margin:14px 0;min-height:7.2em}
 #txt p{margin:0 0 6px;max-width:64ch} #txt .m{color:var(--dim);font-size:15px}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
@@ -50,7 +50,7 @@ footer{margin-top:16px;color:var(--dim);font-size:15px} footer p{margin:0 0 6px;
  <div class="sw" id="lang" role="group" aria-label="Idioma / Language"><button data-v="pt">PT</button><button data-v="en">EN</button></div></div></header>
 <div id="stage"><canvas id="cv" aria-hidden="true"></canvas><div id="cap"><b></b><span></span></div><div id="hud" aria-hidden="true"></div><div id="phase"></div></div>
 <div id="sticks"><div class="g l" id="gl"></div><div class="g r" id="gr"></div></div>
-<div id="dial"><span data-t="dial"></span><svg viewBox="0 0 150 30" aria-hidden="true"><path d="M8 5H142L148 15 142 25H8L2 15Z" fill="#0c111b" stroke="#25324a"/><g id="knurl" stroke="currentColor" stroke-width="2"></g></svg></div>
+<div id="dial"><span data-t="dial"></span><svg viewBox="0 0 150 30" aria-hidden="true"><path d="M8 5H142L148 15 142 25H8L2 15Z" fill="#0c111b" stroke="#25324a"/><g id="knurl" stroke="currentColor" stroke-width="2"></g></svg><button id="rst" data-t="reset" title="R"></button></div>
 <div id="txt" aria-live="polite"><p></p><p class="m"></p></div>
 <div class="nav"><button id="prev"></button><button id="play"></button><button id="next"></button></div>
 <div id="list"></div>
@@ -59,17 +59,17 @@ footer{margin-top:16px;color:var(--dim);font-size:15px} footer p{margin:0 0 6px;
 <script>
 'use strict';
 const $=s=>document.querySelector(s),TAU=Math.PI*2,D=180/Math.PI;
-const T={pt:{title:'Guia dos sticks',acro:'Manual (acro)',level:'Autonivelado',dial:'Dial da câmera',prev:'Anterior',next:'Próximo',play:'Repetir em sequência',pause:'Parar aqui',
+const T={pt:{title:'Guia dos sticks',acro:'Manual (acro)',level:'Autonivelado',dial:'Dial da câmera',reset:'Reset',prev:'Anterior',next:'Próximo',play:'Repetir em sequência',pause:'Parar aqui',
  free:'Você no controle',freeS:'Solte os sticks e veja o que o drone faz',
  ph:{push:'EMPURRA',hold:'SEGURA',rel:'SOLTA',fix:'CORRIGE',you:'LIVRE'},
  lab:{l:['SOBE','DESCE','GIRA ESQ.','GIRA DIR.'],r:['FRENTE','TRÁS','ESQ.','DIR.']},names:{l:'STICK ESQUERDO',r:'STICK DIREITO'},
- try:'Arraste os sticks com o dedo para pilotar o drone daqui. No teclado: W/S e A/D no esquerdo, setas no direito. Um rádio ligado neste aparelho também funciona. Rates padrão do Betaflight: centro 70, máximo 670 °/s, expo 0.',
+ try:'Arraste os sticks com o dedo para pilotar o drone daqui. No teclado: W/S e A/D no esquerdo, setas no direito, R para o reset. Um rádio ligado neste aparelho também funciona. Rates padrão do Betaflight: centro 70, máximo 670 °/s, expo 0.',
  foot:'Sticks no Mode 2, com o throttle na esquerda. O drone é visto de trás: o facho amarelo mostra para onde a câmera olha. Hélices claras na frente, vermelhas atrás; as que aceleram acendem. No manual, as marcas ao lado do stick esquerdo mostram onde o drone paira neste guia.'},
-en:{title:'Stick guide',acro:'Manual (acro)',level:'Self-level',dial:'Camera dial',prev:'Previous',next:'Next',play:'Play in sequence',pause:'Stay on this one',
+en:{title:'Stick guide',acro:'Manual (acro)',level:'Self-level',dial:'Camera dial',reset:'Reset',prev:'Previous',next:'Next',play:'Play in sequence',pause:'Stay on this one',
  free:'You have control',freeS:'Let go of the sticks and see what the drone does',
  ph:{push:'PUSH',hold:'HOLD',rel:'LET GO',fix:'CORRECT',you:'FREE'},
  lab:{l:['UP','DOWN','TURN L','TURN R'],r:['FORWARD','BACK','LEFT','RIGHT']},names:{l:'LEFT STICK',r:'RIGHT STICK'},
- try:'Drag the sticks with a finger to fly this drone. On a keyboard: W/S and A/D for the left stick, arrows for the right. A radio plugged into this device works too. Betaflight default rates: centre 70, max 670 °/s, expo 0.',
+ try:'Drag the sticks with a finger to fly this drone. On a keyboard: W/S and A/D for the left stick, arrows for the right, R to reset. A radio plugged into this device works too. Betaflight default rates: centre 70, max 670 °/s, expo 0.',
  foot:'Sticks in Mode 2, with throttle on the left. You see the drone from behind: the yellow beam shows where the camera looks. Pale propellers in front, red at the back; the ones speeding up light up. In manual, the marks beside the left stick show where the drone hovers in this guide.'}};
 const THR={pt:['No manual, o throttle é a força dos motores, e ele fica onde você deixar. O ponto em que o drone paira fica abaixo do meio.','No autonivelado, o meio segura a altura. Para cima sobe, para baixo desce.'],en:['In manual, throttle is motor power, and it stays where you leave it. The hover point is below the middle.','In self-level, the middle holds height. Up climbs, down descends.']};
 const TILT={pt:['No manual, soltar o stick não endireita o drone: ele continua inclinado e andando. Para nivelar, empurre para o lado oposto.','No autonivelado, a inclinação acompanha o stick. Ao soltar, o drone se endireita sozinho.'],en:['In manual, letting go does not level the drone: it stays tilted and keeps moving. To level out, push the opposite way.','In self-level, the tilt follows the stick. Let go and the drone levels itself.']};
@@ -102,8 +102,8 @@ function step(dt){
   const z=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];R=[a[0],b[0],z[0],a[1],b[1],z[1],a[2],b[2],z[2]];}
  else{const k=1-Math.exp(-dt*(free?14:7)),m=free?.95:.6;eu.p+=(st.p*m-eu.p)*k;eu.r+=(st.r*m-eu.r)*k;eu.y+=(free?rate(st.y):st.y*1.6)*dt;R=att(eu.p,eu.r,eu.y);}
  const up=[R[2],R[5],R[8]],k=1-Math.exp(-dt*(free?3.2:1.6));vel[0]+=(up[0]*9-vel[0])*k;vel[1]+=(up[1]*9-vel[1])*k;
- const lift=up[2]<0?up[2]-1:0;vz+=((st.t-hover())*(free?4.5:2.4)+lift*(free?.5:1.5)-vz)*(1-Math.exp(-dt*5));
- pos[0]+=vel[0]*dt;pos[1]+=vel[1]*dt;pos[2]+=vz*dt;const lo=.35+(1-Math.max(0,up[2]))*.9;if(pos[2]<lo){pos[2]=lo;vz=Math.max(0,vz)}if(pos[2]>2.35){pos[2]=2.35;vz=0}
+ const lift=up[2]<0?up[2]-1:0;vz+=((st.t-hover())*(free?12:2.4)+lift*(free?.5:1.5)-vz)*(1-Math.exp(-dt*5));
+ pos[0]+=vel[0]*dt;pos[1]+=vel[1]*dt;pos[2]+=vz*dt;const lo=.35+(1-Math.max(0,up[2]))*.9;if(pos[2]<lo){pos[2]=lo;vz=Math.max(0,vz)}
  cam=Math.max(0,Math.min(60,cam+st.c*32*dt));blade+=dt*26;
 }
 /* ---------- demo script ---------- */
@@ -116,17 +116,19 @@ function script(t){const L=LS[cur],P=.7;let v=0;
 /* ---------- drone view ---------- */
 const cv=$('#cv'),g=cv.getContext('2d');let W,H,F;
 function size(){const r=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);F=Math.min(W*1.15,H*1.5)}
-let VM;const EL=.36,DIST=5.6;
-function pr(p){const v=ap(VM,[p[0],p[1],p[2]-1.35]),z=v[1]+DIST;return[W/2+v[0]*F/z,H*.62-v[2]*F/z,z]}
+let VM,camZ=1.35,far0=0;const EL=.36,DIST=5.6;
+function pr(p){const v=ap(VM,[p[0],p[1],p[2]-camZ]),z=v[1]+DIST+1.8*far0;return[W/2+v[0]*F/z,H*(.62-.09*far0)-v[2]*F/z,z]}
 function poly(ps,fill,stroke,w,close=true){g.beginPath();ps.forEach((p,i)=>{const q=pr(p);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});if(close)g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=w||1;g.stroke()}}
 const ring=(c,r,n=28)=>Array.from({length:n},(_,i)=>[c[0]+Math.cos(i/n*TAU)*r,c[1]+Math.sin(i/n*TAU)*r,c[2]]);
 function draw(){
- const want=!free&&LS[cur].k==='c'?1.25:.35;view+=(want-view)*.08;VM=mul(rx(EL),rz(view));   // camera behind the drone, a little to one side
+ const want=!free&&LS[cur].k==='c'?1.25:.35;view+=(want-view)*.08;const up=Math.max(0,pos[2]-1.35);far0=up/(up+10);camZ=1.35+up*up/(up+.7);VM=mul(rx(EL+.9*far0),rz(view));   // camera behind the drone, a little to one side
  g.clearRect(0,0,W,H);
  // floor
- const S=1,N=9,ox=((pos[0]%S)+S)%S,oy=((pos[1]%S)+S)%S;g.lineWidth=1;
- for(let i=-N;i<=N;i++)for(const q of [0,1])for(let j=-N;j<N;j+=2){const a=q?[i-ox,j-oy,0]:[j-ox,i-oy,0],b=q?[i-ox,j+2-oy,0]:[j+2-ox,i-oy,0];const A=pr(a),B=pr(b);if(A[2]<.6||B[2]<.6)continue;
-  const d=Math.hypot((a[0]+b[0])/2,(a[1]+b[1])/2);g.strokeStyle='rgba(53,214,255,'+Math.max(0,.42*(1-d/N)).toFixed(3)+')';g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.stroke()}
+ // 1 m squares shrink as the drone climbs; 5, 25 and 125 m squares fade in so there is always ground to judge height by
+ const N=9;g.lineWidth=1;
+ for(const S of[125,25,5,1]){const k=S===1?1:Math.max(0,Math.min(1,(pos[2]-S*.8)/(S*1.2)))*.75;if(!k)continue;const ox=((pos[0]%S)+S)%S,oy=((pos[1]%S)+S)%S;
+  for(let i=-N;i<=N;i++)for(const q of [0,1])for(let j=-N;j<N;j+=2){const u=i*S,v=j*S,e=v+2*S,a=q?[u-ox,v-oy,0]:[v-ox,u-oy,0],b=q?[u-ox,e-oy,0]:[e-ox,u-oy,0],A=pr(a),B=pr(b);if(A[2]<.6||B[2]<.6)continue;
+   const d=Math.hypot((a[0]+b[0])/2,(a[1]+b[1])/2)/S;g.strokeStyle='rgba(53,214,255,'+Math.max(0,.42*k*(1-d/N)).toFixed(3)+')';g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.stroke()}}
  // height line and landing mark
  poly(ring([0,0,0],.55),'rgba(0,0,0,.45)','rgba(233,241,255,.35)',1);g.setLineDash([3,5]);poly([[0,0,0],[0,0,pos[2]]],null,'rgba(233,241,255,.45)',1,false);g.setLineDash([]);
  const w=v=>{const q=ap(R,v);return[q[0],q[1],q[2]+pos[2]]};
@@ -176,10 +178,11 @@ function label(){const t=T[lang],L=LS[cur],i=mode==='acro'?0:1;document.document
 function go(n){cur=(n+LS.length)%LS.length;free=false;t0=performance.now();home();label()}
 function goFree(){if(free)return;free=true;home();label()}
 $('#prev').onclick=()=>{auto=false;go(cur-1)};$('#next').onclick=()=>{auto=false;go(cur+1)};$('#play').onclick=()=>{auto=free?true:!auto;if(free)go(cur);else label()};
+const reset=()=>{if(free){home()}else go(cur)};$('#rst').onclick=reset;
 $('#mode').onclick=e=>{const v=e.target.dataset.v;if(v){mode=v;if(free){home();label()}else go(cur)}};$('#lang').onclick=e=>{const v=e.target.dataset.v;if(v){lang=v;try{localStorage.setItem('fpvsite.lang',v)}catch(_){}label()}};
 const keys=new Set(),KM={KeyW:['t',.6],KeyS:['t',-.6],KeyA:['y',-.8],KeyD:['y',.8],ArrowUp:['p',.7],ArrowDown:['p',-.7],ArrowLeft:['r',-.7],ArrowRight:['r',.7]};
 function kb(){for(const a of['y','p','r'])st[a]=0;st.t=hover();for(const k of keys){const[a,v]=KM[k];st[a]=Math.max(-1,Math.min(1,st[a]+v))}}
-addEventListener('keydown',e=>{if(!KM[e.code]||e.ctrlKey||e.metaKey||e.altKey)return;e.preventDefault();goFree();keys.add(e.code);kb()});addEventListener('keyup',e=>{if(keys.delete(e.code))kb()});addEventListener('blur',()=>{if(keys.size){keys.clear();kb()}});
+addEventListener('keydown',e=>{if(e.code==='KeyR'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){reset();return}if(!KM[e.code]||e.ctrlKey||e.metaKey||e.altKey)return;e.preventDefault();goFree();keys.add(e.code);kb()});addEventListener('keyup',e=>{if(keys.delete(e.code))kb()});addEventListener('blur',()=>{if(keys.size){keys.clear();kb()}});
 // a radio on this device: same axes the simulator uses, with its saved calibration when there is one
 let map={roll:{axis:0},pitch:{axis:1},throttle:{axis:2},yaw:{axis:3}},gp0=null,gpOn=false;try{const c=JSON.parse(localStorage.getItem('fpvsp.cfg.v1'));if(c&&c.map&&c.map.roll&&c.map.pitch&&c.map.throttle&&c.map.yaw)map=c.map}catch(e){}
 function radio(){let p=null;try{p=[...navigator.getGamepads()].find(q=>q&&q.axes.length>=4)}catch(e){}if(!p){if(gpOn){gpOn=false;kb()}gp0=null;return}
@@ -191,7 +194,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;radio();
  dial+=st.c*dt*60;$('#dial').classList.toggle('on',Math.abs(st.c)>.1);let d='';for(let i=0;i<14;i++){const x=12+(((i*9.6+dial)%134)+134)%134*.94;d+=`M${x.toFixed(1)} 9V21`}$('#knurl').innerHTML=`<path d="${d}"/>`;
  const ph=$('#phase');ph.textContent=T[lang].ph[phase]||'';ph.style.visibility=phase?'visible':'hidden';
  const pi=Math.asin(Math.max(-1,Math.min(1,-R[7])))*D,ro=Math.atan2(-R[6],R[8])*D,ya=((Math.atan2(R[1],R[4])*D)+360)%360,f=(v,n=4)=>String(Math.round(v)||0).padStart(n);
- $('#hud').textContent=`PITCH${f(pi)}°  ROLL${f(ro)}°\nYAW  ${f(ya)}°  CAM ${f(cam)}°`;requestAnimationFrame(frame)}
+ $('#hud').textContent=`ALT${pos[2]<10?pos[2].toFixed(1).padStart(6):f(pos[2],6)} m\nPITCH${f(pi)}°  ROLL${f(ro)}°\nYAW  ${f(ya)}°  CAM ${f(cam)}°`;requestAnimationFrame(frame)}
 addEventListener('resize',size);size();go(0);requestAnimationFrame(frame);
 </script>
 </html>
