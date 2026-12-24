@@ -1,5 +1,7 @@
 # FPV Minhocão
 
+**English** · [Português](README.pt-BR.md)
+
 **▶ Play: https://kschiavo-beep.github.io/fpv-minhocao/**
 
 An FPV drone simulator over São Paulo's Minhocão (Elevado Presidente João Goulart), rebuilt as a low-poly,
@@ -27,17 +29,36 @@ controller) with Betaflight-style rates and calibration.
 
 Hit every one of the 150 balloons for a prize.
 
-## Radio on a device that does not see it (Wi-Fi bridge)
+## Manual: fly on an iPad with a radio it does not recognise (Wi-Fi bridge)
 
-An iPad does not recognise some radios, such as the DJI FPV Remote Controller 3. The bridge borrows a computer that does:
+Some radios work on a computer but not on an iPad. The bridge uses the computer to read the radio and sends the sticks to
+the iPad over Wi-Fi. Tested with a DJI FPV Remote Controller 3, a Windows PC and an iPad M3.
 
-1. Plug the radio into the computer and open `bridge.html` there in Chrome. It shows a code.
-2. On the iPad, open the simulator, tap **Radio**, type the code under **Wi-Fi bridge** and tap **Connect**.
-3. Keep the bridge window visible on the computer. Both devices on the same Wi-Fi, not a guest network.
+**You need:** the radio, a data USB cable, a computer with Chrome, and the iPad on the same Wi-Fi (not a guest network).
 
-Each code works once, for one device. The two pages meet through the public PeerJS server and then talk directly over an
-encrypted WebRTC channel, with no relay; only stick and button positions are sent. If the signal stops for half a second
-the simulator acts as if the radio was unplugged. Code: `bridge.html` (computer) and `bridge.js` (simulator).
+1. **Computer:** turn the radio on, plug it in and open the
+   [bridge page](https://kschiavo-beep.github.io/fpv-minhocao/bridge.html) in Chrome. Move a stick: the bars must move.
+   The page shows an 8-character code.
+2. **iPad:** open [Minhocão](https://kschiavo-beep.github.io/fpv-minhocao/) or
+   [Paulista](https://kschiavo-beep.github.io/fpv-minhocao/paulista.html) and tap **Radio**.
+3. Under **Wi-Fi bridge**, type the code and tap **Connect**.
+4. Tap **Done**, raise the throttle and fly. Keep the bridge window visible on the computer.
+
+| Problem | What to do |
+| --- | --- |
+| No bars on the bridge page | move a stick; try another cable (it must carry data) or USB port |
+| "Code not found" | each code works once: type the one on the computer now |
+| "No answer" | put both devices on the same Wi-Fi, not a guest network |
+| "No signal from the computer" | bring the bridge window back to the front |
+| Sticks swapped or inverted | **Radio** > **Wizard** > **Start** |
+| Throttle does not reach 100% | **Radio** > **Record endpoints**, roll both sticks in full circles, press again |
+| Changed map or reloaded the page | connect again with the new code |
+
+If the signal stops for half a second, the simulator acts as if the radio was unplugged (throttle at zero).
+
+**Privacy:** the two pages meet through the public PeerJS server, then talk directly over an encrypted WebRTC channel,
+with no relay. Only stick and button positions are sent. The PeerJS server and a Google STUN server see your public IP
+address. Code: `bridge.html` (computer) and `bridge.js` (simulator).
 
 ## Second map: Réveillon na Paulista
 
