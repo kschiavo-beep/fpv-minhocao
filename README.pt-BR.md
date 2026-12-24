@@ -72,7 +72,7 @@ painéis de LED e holofotes, 9.000 pessoas na frente e fogos subindo por trás d
 altura das coberturas. Aqui não há balões.
 
 Este mapa não usa LiDAR: os prédios são contornos do OpenStreetMap em forma de caixas, e a avenida, a ciclovia, o palco e o
-público foram desenhados à mão, fora de escala. O mundo é 2x maior que o real (gravidade, empuxo e arrasto acompanham) e as
+público foram desenhados à mão a partir de fotos de referência de 2023 e 2025, fora de escala. O mundo é 2x maior que o real (gravidade, empuxo e arrasto acompanham) e as
 torres são ainda mais altas. Scripts em `pipeline/paulista/`.
 
 ![Murais em oito estilos](docs/murals.jpg)

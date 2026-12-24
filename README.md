@@ -69,7 +69,7 @@ LED panels and searchlights, 9,000 people in front of it and fireworks rising fr
 above the skyline and some right at rooftop level. No balloons here.
 
 No LiDAR this time: buildings are OpenStreetMap footprints as boxes, and the avenue, bike lane, stage and crowd are
-drawn by hand, not to scale. The world is 2x larger than real life (gravity, thrust and drag scaled to match) and the
+drawn by hand from reference photos taken in 2023 and 2025, not to scale. The world is 2x larger than real life (gravity, thrust and drag scaled to match) and the
 towers are taller again. Scripts in `pipeline/paulista/`.
 
 ![Murals in eight styles](docs/murals.jpg)
