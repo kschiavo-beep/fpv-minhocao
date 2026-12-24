@@ -1113,8 +1113,37 @@ const lpBal = (() => {
     + '<div style="font:800 30px/1.1 system-ui,sans-serif;color:#ffb020;margin-bottom:10px">Congratulations! You Win!</div>'
     + '<p style="margin:0">Your prize is: <b>real life</b>. Turn this simulator off and go have a nice sunbath. A glass of water. Maybe something nice to read.</p>'
     + '<p style="margin:12px 0 0">You&rsquo;ve earned it!</p>'
+    + '<div id="winRank" style="margin-top:18px;border-top:1px solid #2a313c;padding-top:16px;font-family:ui-monospace,\'Cascadia Mono\',Consolas,monospace"></div>'
     + '</div>';
   document.body.append(winBox);
+  // assinatura no estilo fliperama. É só uma brincadeira para captura de tela: nada é enviado nem guardado
+  winBox.style.overflow = 'auto';
+  for (const ev of ['keydown', 'keyup']) winBox.addEventListener(ev, e_ => e_.stopPropagation());   // digitar R, C ou espaço não pode acionar os atalhos do simulador
+  let runT = 0, runOn = false;   // tempo da sessão: começa na primeira decolagem, não zera com batida nem reset, para na pausa
+  const fmtRun = s_ => { const h = Math.floor(s_ / 3600), m = Math.floor(s_ / 60) % 60, r = (s_ % 60).toFixed(1).padStart(4, '0'); return (h ? h + ':' : '') + String(m).padStart(2, '0') + ':' + r; };
+  function signForm() {
+    const box = winBox.querySelector('#winRank'), time = fmtRun(Math.floor(runT * 10) / 10);
+    const inp_ = 'background:#0b0e13;color:#ffb020;border:1px solid #46505f;border-radius:6px;padding:8px 10px;text-align:center;font:700 26px/1.2 inherit;font-family:inherit;';
+    box.innerHTML = '<div>150 balloons in <b style="color:#ffb020" id="winTime"></b></div>'
+      + '<form id="winForm" autocomplete="off" style="display:grid;gap:10px;justify-items:center;margin-top:12px">'
+      + '<input id="winIni" aria-label="Three initials" maxlength="3" placeholder="AAA" autocapitalize="characters" autocorrect="off" spellcheck="false" style="' + inp_ + 'width:120px;letter-spacing:.2em;text-transform:uppercase">'
+      + '<input id="winName" aria-label="Your name" maxlength="24" placeholder="your name" autocorrect="off" spellcheck="false" enterkeyhint="go" style="' + inp_ + 'font-size:18px;width:min(300px,100%)">'
+      + '<button class="primary" style="padding:10px 26px;font-size:16px">Enter</button></form>';
+    box.querySelector('#winTime').textContent = time;
+    const ini = box.querySelector('#winIni'), name = box.querySelector('#winName');
+    ini.oninput = () => { if (ini.value.length === 3) name.focus(); };
+    ini.onkeydown = e_ => { if (e_.key === 'Enter') { e_.preventDefault(); name.focus(); } };
+    box.querySelector('#winForm').onsubmit = e_ => {
+      e_.preventDefault(); const who = name.value.trim(); if (!who) { name.focus(); return; }
+      const sig = (ini.value.trim() || 'AAA').toUpperCase(); document.activeElement.blur();
+      box.innerHTML = '<div style="font-weight:800;font-size:20px;line-height:1.2;color:#ffb020">PEOPLE WHO DON&rsquo;T HAVE A LIFE</div>'
+        + '<div style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:baseline;text-align:left;margin:16px 0 18px;font-size:18px"><b style="color:#ffb020"></b><span style="overflow-wrap:anywhere"></span><b></b></div>'
+        + '<button style="padding:9px 18px">Play again</button>';
+      const [a_, b_, c_] = box.children[1].children; a_.textContent = sig; b_.textContent = who; c_.textContent = time;
+      box.querySelector('button').onclick = () => { update.regen(); reset(); paused = false; };
+    };
+    ini.focus();
+  }
   // musiquinha de vitória (mp3 embutido). O navegador só libera som depois de um clique ou tecla:
   // destrava o áudio no primeiro gesto e, se ainda estiver mudo na vitória, um clique na tela toca.
   let winBuf = null;
@@ -1142,7 +1171,8 @@ const lpBal = (() => {
     popSound();
   }
   function update() {
-    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000), t = now / 1000; last = now;
+    const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000), t = now / 1000;
+    if (st.mode !== 'held') runOn = true; if (runOn && !paused && !won) runT += Math.min(1, (now - last) / 1000); last = now;
     const on = cfg.view === 'lowpoly' || cfg.view === 'mesh' || cfg.view === 'both'; mesh.visible = strings.visible = conf.visible = on;
     const dp = st.p;
     for (let k = 0; k < list.length; k++) {
@@ -1159,7 +1189,7 @@ const lpBal = (() => {
     let alive = 0; for (const b of list) alive += b.alive;
     const popped = list.length - alive;
     if (popped !== lastPopped) { lastPopped = popped; hud.textContent = `Balloons popped: ${popped}`; }
-    if (alive === 0 && !won) { won = true; paused = true; winBox.style.display = 'grid'; playWin(); }
+    if (alive === 0 && !won) { won = true; paused = true; winBox.style.display = 'grid'; signForm(); playWin(); }
     let any = false;
     for (let k = 0; k < CN; k++) {
       if (cl[k] <= 0) { if (cl[k] > -1) { cl[k] = -1; m4.compose(v.set(0, 0, -1e4), q.identity(), sc.set(0.001, 0.001, 0.001)); conf.setMatrixAt(k, m4); any = true; } continue; }
@@ -1172,7 +1202,7 @@ const lpBal = (() => {
     if (any) conf.instanceMatrix.needsUpdate = true;
   }
   update.list = list; update.alive = () => cl.reduce((n, v) => n + (v > 0), 0);
-  update.regen = () => { for (const b of list) { b.alive = true; b.back = 0; } won = false; winBox.style.display = 'none'; };
+  update.regen = () => { for (const b of list) { b.alive = true; b.back = 0; } won = false; runT = 0; runOn = false; winBox.style.display = 'none'; };
   return update;
 })();
 // atribuição dos dados (ODbL do OSM pede crédito visível)
