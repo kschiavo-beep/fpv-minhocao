@@ -85,7 +85,7 @@ const LS=[
 {k:'r',s:-1,g:'r',i:2,pt:['Roll ←','Stick direito para a esquerda: o drone tomba e vai para a esquerda','Aceleram os motores da direita.'],en:['Roll ←','Right stick left: the drone banks and slides left','The right motors speed up.'],x:TILT},
 {k:'r',s:1,g:'r',i:3,pt:['Roll →','Stick direito para a direita: o drone tomba e vai para a direita','Aceleram os motores da esquerda.'],en:['Roll →','Right stick right: the drone banks and slides right','The left motors speed up.'],x:TILT},
 {k:'c',s:1,g:'d',i:0,pt:['Câmera','Dial: a câmera inclina, o drone não se mexe','Os motores não mudam.'],en:['Camera','Dial: the camera tilts, the drone does not move','The motors do not change.'],x:{pt:['Quanto mais rápido você voa, mais o drone inclina para a frente. Câmera mais para cima mantém o horizonte no quadro. No simulador, o dial empurra o ângulo e, ao soltar, ele fica onde está.'],en:['The faster you fly, the more the drone leans forward. A camera angled up keeps the horizon in frame. In the simulator the dial nudges the angle, and it stays where you let go.']}}];
-let lang=/^pt/i.test(navigator.language||'pt')?'pt':'en';try{lang=localStorage.getItem('fpvsite.lang')||lang}catch(e){}if(!T[lang])lang='en';let mode='acro',cur=0,auto=!matchMedia('(prefers-reduced-motion: reduce)').matches,free=false,t0=0,phase='';
+let lang=/^pt/i.test(navigator.language||'pt')?'pt':'en';try{lang=localStorage.getItem('fpvsite.lang')||lang}catch(e){}if(!T[lang])lang='en';let mode='acro',cur=0,auto=true,free=false,t0=0,phase='';
 const st={t:0,y:0,p:0,r:0,c:0};let R,eu,pos,vz,vel,cam,blade=0,view=.35;
 const hover=()=>mode==='acro'?-.4:0;
 function home(){R=[1,0,0,0,1,0,0,0,1];eu={p:0,r:0,y:0};pos=[0,0,1.5];vel=[0,0];vz=0;cam=20;Object.assign(st,{t:hover(),y:0,p:0,r:0,c:0})}
@@ -173,11 +173,11 @@ function label(){const t=T[lang],L=LS[cur],i=mode==='acro'?0:1;document.document
  $('#stage').style.setProperty('--c',free?'var(--text)':L.g==='l'?'var(--L)':L.g==='r'?'var(--R)':'var(--hot)');
  $('#cap b').textContent=free?t.free:L[lang][0];$('#cap span').textContent=free?t.freeS:L[lang][1];
  const p=document.querySelectorAll('#txt p');p[0].textContent=free?(TILT[lang][i]):(L.x[lang][i]??L.x[lang][0]);p[1].textContent=free?(THR[lang][i]):L[lang][2];
- $('#list').innerHTML='';LS.forEach((q,n)=>{const b=document.createElement('button');b.textContent=q[lang][0];b.style.setProperty('--k',q.g==='l'?'var(--L)':q.g==='r'?'var(--R)':'var(--hot)');b.setAttribute('aria-current',!free&&n===cur);b.onclick=()=>{auto=false;go(n);const e=$('#stage');if(e.getBoundingClientRect().top<0)e.scrollIntoView({block:'start'})};$('#list').append(b)});
+ $('#list').innerHTML='';LS.forEach((q,n)=>{const b=document.createElement('button');b.textContent=q[lang][0];b.style.setProperty('--k',q.g==='l'?'var(--L)':q.g==='r'?'var(--R)':'var(--hot)');b.setAttribute('aria-current',!free&&n===cur);b.onclick=()=>{auto=true;go(n);const e=$('#stage');if(e.getBoundingClientRect().top<0)e.scrollIntoView({block:'start'})};$('#list').append(b)});
  GL.text();GR.text()}
 function go(n){cur=(n+LS.length)%LS.length;free=false;t0=performance.now();home();label()}
 function goFree(){if(free)return;free=true;home();label()}
-$('#prev').onclick=()=>{auto=false;go(cur-1)};$('#next').onclick=()=>{auto=false;go(cur+1)};$('#play').onclick=()=>{auto=free?true:!auto;if(free)go(cur);else label()};
+$('#prev').onclick=()=>{auto=true;go(cur-1)};$('#next').onclick=()=>{auto=true;go(cur+1)};$('#play').onclick=()=>{auto=free?true:!auto;if(free)go(cur);else label()};
 const reset=()=>{if(free){home()}else go(cur)};$('#rst').onclick=reset;
 $('#mode').onclick=e=>{const v=e.target.dataset.v;if(v){mode=v;if(free){home();label()}else go(cur)}};$('#lang').onclick=e=>{const v=e.target.dataset.v;if(v){lang=v;try{localStorage.setItem('fpvsite.lang',v)}catch(_){}label()}};
 const keys=new Set(),KM={KeyW:['t',.6],KeyS:['t',-.6],KeyA:['y',-.8],KeyD:['y',.8],ArrowUp:['p',.7],ArrowDown:['p',-.7],ArrowLeft:['r',-.7],ArrowRight:['r',.7]};
