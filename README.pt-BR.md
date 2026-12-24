@@ -1,8 +1,8 @@
-# FPV Minhocão
+# FPV Website
 
 [English](README.md) · **Português**
 
-**▶ Jogar: https://kschiavo-beep.github.io/fpv-minhocao/**
+**▶ Comece aqui: https://kschiavo-beep.github.io/fpv-minhocao/** · [Minhocão](https://kschiavo-beep.github.io/fpv-minhocao/minhocao.html) · [Paulista](https://kschiavo-beep.github.io/fpv-minhocao/paulista.html) · [Guia dos sticks](https://kschiavo-beep.github.io/fpv-minhocao/controls.html)
 
 Um simulador de drone FPV no Minhocão (Elevado Presidente João Goulart), em São Paulo, refeito como uma cidade low-poly
 com cara de Nintendo 64 a partir do levantamento LiDAR público da Prefeitura. Voe por baixo do viaduto, entre os prédios,
@@ -42,7 +42,7 @@ convidados).
 1. **Computador:** ligue o rádio, conecte o cabo e abra a
    [página da ponte](https://kschiavo-beep.github.io/fpv-minhocao/bridge.html) no Chrome. Mexa um stick: as barras devem se
    mover. A página mostra um código de 8 caracteres.
-2. **iPad:** abra o [Minhocão](https://kschiavo-beep.github.io/fpv-minhocao/) ou a
+2. **iPad:** abra o [Minhocão](https://kschiavo-beep.github.io/fpv-minhocao/minhocao.html) ou a
    [Paulista](https://kschiavo-beep.github.io/fpv-minhocao/paulista.html) e toque em **Radio**.
 3. Em **Wi-Fi bridge**, digite o código e toque em **Connect**.
 4. Toque em **Done**, suba o throttle e voe. Deixe a janela da ponte visível no computador.

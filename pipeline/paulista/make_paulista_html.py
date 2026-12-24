@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Monta paulista.html a partir do index.html do FPV Minhocão e põe o seletor de mapa nos dois.
+"""Monta paulista.html a partir do minhocao.html do FPV Minhocão e põe o seletor de mapa nos dois.
 Uso: python make_paulista_html.py <pasta do repositório> <paulista_data.json> <paulista_module.js>"""
 import json, re, sys
 
 repo, data_path, mod_path = sys.argv[1], sys.argv[2], sys.argv[3]
-src = open(f"{repo}/index.html", encoding="utf-8").read()
+src = open(f"{repo}/minhocao.html", encoding="utf-8").read()
 data = json.load(open(data_path))
 mod = open(mod_path, encoding="utf-8").read()
 
@@ -80,9 +80,9 @@ else: s = rep(s, "  lpBal(); renderer.render(scene, camera);", "  lpBal(); if (w
 # módulo do palco/público antes da colisão
 s = rep(s, "/* ---------- colisão low-poly ---------- */", mod + "\n/* ---------- colisão low-poly ---------- */")
 s = rep(s, "Map data: PMSP LiDAR · GeoSampa (PMSP) · © OpenStreetMap contributors · Facade colours from Mapillary images (CC-BY-SA) · Wall paintings are made up · Elis tribute illustration made with an image AI", "Buildings: © OpenStreetMap contributors (ODbL) · avenue, stage and crowd drawn by hand, not to scale")
-s = with_selector(s, "Minhocão", "index.html")
+s = with_selector(s, "Minhocão", "minhocao.html")
 open(f"{repo}/paulista.html", "w", encoding="utf-8").write(s)
 
 idx = with_selector(src, "Réveillon Paulista", "paulista.html")
-open(f"{repo}/index.html", "w", encoding="utf-8").write(idx)
+open(f"{repo}/minhocao.html", "w", encoding="utf-8").write(idx)
 print("ok", len(s), len(idx))

@@ -1,8 +1,8 @@
-# FPV Minhocão
+# FPV Website
 
 **English** · [Português](README.pt-BR.md)
 
-**▶ Play: https://kschiavo-beep.github.io/fpv-minhocao/**
+**▶ Start here: https://kschiavo-beep.github.io/fpv-minhocao/** · [Minhocão](https://kschiavo-beep.github.io/fpv-minhocao/minhocao.html) · [Paulista](https://kschiavo-beep.github.io/fpv-minhocao/paulista.html) · [Stick guide](https://kschiavo-beep.github.io/fpv-minhocao/controls.html)
 
 An FPV drone simulator over São Paulo's Minhocão (Elevado Presidente João Goulart), rebuilt as a low-poly,
 Nintendo-64-flavoured city from the São Paulo city hall's public LiDAR survey. Fly under the viaduct, between the
@@ -39,7 +39,7 @@ the iPad over Wi-Fi. Tested with a DJI FPV Remote Controller 3, a Windows PC and
 1. **Computer:** turn the radio on, plug it in and open the
    [bridge page](https://kschiavo-beep.github.io/fpv-minhocao/bridge.html) in Chrome. Move a stick: the bars must move.
    The page shows an 8-character code.
-2. **iPad:** open [Minhocão](https://kschiavo-beep.github.io/fpv-minhocao/) or
+2. **iPad:** open [Minhocão](https://kschiavo-beep.github.io/fpv-minhocao/minhocao.html) or
    [Paulista](https://kschiavo-beep.github.io/fpv-minhocao/paulista.html) and tap **Radio**.
 3. Under **Wi-Fi bridge**, type the code and tap **Connect**.
 4. Tap **Done**, raise the throttle and fly. Keep the bridge window visible on the computer.

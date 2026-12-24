@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guia dos sticks</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/chakra-petch@5.0.18/500.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/chakra-petch@5.0.18/700.css">
+<style>
+:root{color-scheme:dark;--bg:#07090f;--panel:#0c111b;--line:#25324a;--text:#e9f1ff;--dim:#8b9bb8;--L:#ffe03a;--R:#35d6ff;--hot:#ff3d6e;--c:var(--L)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:500 16px/1.45 "Chakra Petch",ui-sans-serif,system-ui,sans-serif;
+ background-image:linear-gradient(rgba(53,214,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(53,214,255,.035) 1px,transparent 1px);background-size:32px 32px}
+main{width:min(860px,100%);margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 12px 32px}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;margin-bottom:10px}
+h1{font-size:22px;line-height:1.1;margin:0;font-weight:700}
+.sw{display:flex}
+button{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);min-height:44px;padding:6px 12px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.sw button{font-size:14px;color:var(--dim)} .sw button+button{border-left:0}
+.sw button[aria-pressed=true]{background:var(--text);color:#07090f;border-color:var(--text);font-weight:700}
+.ctl{display:flex;gap:8px;flex-wrap:wrap}
+#stage{position:relative;background:var(--panel);border:1px solid var(--line);clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px))}
+#cv{display:block;width:100%;height:clamp(280px,44vh,420px)}
+#cap{position:absolute;left:14px;top:10px;right:14px;pointer-events:none}
+#cap b{display:block;font-size:clamp(26px,7vw,44px);line-height:1;color:var(--c);text-shadow:0 0 22px color-mix(in srgb,var(--c) 55%,transparent)}
+#cap span{display:block;margin-top:5px;font-size:15px}
+#phase{position:absolute;right:16px;bottom:10px;font-weight:700;font-size:15px;padding:3px 10px;background:var(--c);color:#07090f}
+#hud{position:absolute;left:30px;bottom:9px;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums;white-space:pre}
+#sticks{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.g{min-width:0;text-align:center}
+.g svg{display:block;width:100%;max-width:300px;margin:0 auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.g.l{--k:var(--L)} .g.r{--k:var(--R)}
+.lab{font-size:13px;font-weight:700;fill:var(--dim)} .lab.on{fill:var(--k)}
+.arr{fill:#25324a} .arr.on{fill:var(--k);filter:drop-shadow(0 0 5px var(--k))}
+#dial{margin:8px auto 0;display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;color:var(--dim)}
+#dial svg{width:150px;height:30px} #dial.on{color:var(--hot);font-weight:700}
+#txt{margin:14px 0;min-height:7.2em}
+#txt p{margin:0 0 6px;max-width:64ch} #txt .m{color:var(--dim);font-size:15px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+#list button{text-align:left;font-size:15px;border-left:3px solid var(--k)} #list button[aria-current=true]{background:var(--k);color:#07090f;font-weight:700}
+.nav{display:flex;gap:8px;margin-bottom:10px} .nav button{flex:1;font-weight:700}
+footer{margin-top:16px;color:var(--dim);font-size:15px} footer p{margin:0 0 6px;max-width:68ch}
+@media(max-width:560px){.lab{font-size:18px}}
+.home{color:var(--dim);font-size:15px;text-decoration:none;padding:10px 0;display:inline-block} .home:hover{color:var(--text)}
+</style>
+<main>
+<header><div><a class="home" href="index.html">← FPV Website</a><h1 data-t="title"></h1></div>
+ <div class="ctl"><div class="sw" id="mode" role="group"><button data-v="acro"></button><button data-v="level"></button></div>
+ <div class="sw" id="lang" role="group" aria-label="Idioma / Language"><button data-v="pt">PT</button><button data-v="en">EN</button></div></div></header>
+<div id="stage"><canvas id="cv" aria-hidden="true"></canvas><div id="cap"><b></b><span></span></div><div id="hud" aria-hidden="true"></div><div id="phase"></div></div>
+<div id="sticks"><div class="g l" id="gl"></div><div class="g r" id="gr"></div></div>
+<div id="dial"><span data-t="dial"></span><svg viewBox="0 0 150 30" aria-hidden="true"><path d="M8 5H142L148 15 142 25H8L2 15Z" fill="#0c111b" stroke="#25324a"/><g id="knurl" stroke="currentColor" stroke-width="2"></g></svg></div>
+<div id="txt" aria-live="polite"><p></p><p class="m"></p></div>
+<div class="nav"><button id="prev"></button><button id="play"></button><button id="next"></button></div>
+<div id="list"></div>
+<footer><p data-t="try"></p><p data-t="foot"></p></footer>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),TAU=Math.PI*2,D=180/Math.PI;
+const T={pt:{title:'Guia dos sticks',acro:'Manual (acro)',level:'Autonivelado',dial:'Dial da câmera',prev:'Anterior',next:'Próximo',play:'Repetir em sequência',pause:'Parar aqui',
+ free:'Você no controle',freeS:'Solte os sticks e veja o que o drone faz',
+ ph:{push:'EMPURRA',hold:'SEGURA',rel:'SOLTA',fix:'CORRIGE',you:'LIVRE'},
+ lab:{l:['SOBE','DESCE','GIRA ESQ.','GIRA DIR.'],r:['FRENTE','TRÁS','ESQ.','DIR.']},names:{l:'STICK ESQUERDO',r:'STICK DIREITO'},
+ try:'Arraste os sticks com o dedo para pilotar o drone daqui. No teclado: W/S e A/D no esquerdo, setas no direito. Um rádio ligado neste aparelho também funciona.',
+ foot:'Sticks no Mode 2, com o throttle na esquerda. O drone é visto de trás: o facho amarelo mostra para onde a câmera olha. Hélices claras na frente, vermelhas atrás; as que aceleram acendem. No manual, as marcas ao lado do stick esquerdo mostram onde o drone paira neste guia.'},
+en:{title:'Stick guide',acro:'Manual (acro)',level:'Self-level',dial:'Camera dial',prev:'Previous',next:'Next',play:'Play in sequence',pause:'Stay on this one',
+ free:'You have control',freeS:'Let go of the sticks and see what the drone does',
+ ph:{push:'PUSH',hold:'HOLD',rel:'LET GO',fix:'CORRECT',you:'FREE'},
+ lab:{l:['UP','DOWN','TURN L','TURN R'],r:['FORWARD','BACK','LEFT','RIGHT']},names:{l:'LEFT STICK',r:'RIGHT STICK'},
+ try:'Drag the sticks with a finger to fly this drone. On a keyboard: W/S and A/D for the left stick, arrows for the right. A radio plugged into this device works too.',
+ foot:'Sticks in Mode 2, with throttle on the left. You see the drone from behind: the yellow beam shows where the camera looks. Pale propellers in front, red at the back; the ones speeding up light up. In manual, the marks beside the left stick show where the drone hovers in this guide.'}};
+const THR={pt:['No manual, o throttle é a força dos motores, e ele fica onde você deixar. O ponto em que o drone paira fica abaixo do meio.','No autonivelado, o meio segura a altura. Para cima sobe, para baixo desce.'],en:['In manual, throttle is motor power, and it stays where you leave it. The hover point is below the middle.','In self-level, the middle holds height. Up climbs, down descends.']};
+const TILT={pt:['No manual, soltar o stick não endireita o drone: ele continua inclinado e andando. Para nivelar, empurre para o lado oposto.','No autonivelado, a inclinação acompanha o stick. Ao soltar, o drone se endireita sozinho.'],en:['In manual, letting go does not level the drone: it stays tilted and keeps moving. To level out, push the opposite way.','In self-level, the tilt follows the stick. Let go and the drone levels itself.']};
+const YAW={pt:['Enquanto você segura, ele gira. Ao soltar, para de girar e fica apontado para o novo lado.'],en:['It turns while you hold. Let go and it stops turning, now facing the new way.']};
+// k: axis, s: direction, i: label index (up, down, left, right)
+const LS=[
+{k:'t',s:1,g:'l',i:0,pt:['Throttle ↑','Stick esquerdo para cima: o drone sobe','Os quatro motores aceleram juntos.'],en:['Throttle ↑','Left stick up: the drone climbs','All four motors speed up together.'],x:THR},
+{k:'t',s:-1,g:'l',i:1,pt:['Throttle ↓','Stick esquerdo para baixo: o drone desce','Os quatro motores desaceleram juntos.'],en:['Throttle ↓','Left stick down: the drone descends','All four motors slow down together.'],x:THR},
+{k:'y',s:-1,g:'l',i:2,pt:['Yaw ←','Stick esquerdo para a esquerda: o nariz gira para a esquerda','Aceleram dois motores em diagonal.'],en:['Yaw ←','Left stick left: the nose turns left','One diagonal pair of motors speeds up.'],x:YAW},
+{k:'y',s:1,g:'l',i:3,pt:['Yaw →','Stick esquerdo para a direita: o nariz gira para a direita','Aceleram os outros dois motores em diagonal.'],en:['Yaw →','Left stick right: the nose turns right','The other diagonal pair speeds up.'],x:YAW},
+{k:'p',s:1,g:'r',i:0,pt:['Pitch ↑','Stick direito para cima: o nariz abaixa e o drone vai para a frente','Aceleram os motores de trás.'],en:['Pitch ↑','Right stick up: the nose drops and the drone goes forward','The rear motors speed up.'],x:TILT},
+{k:'p',s:-1,g:'r',i:1,pt:['Pitch ↓','Stick direito para baixo: o nariz levanta e o drone freia ou vai para trás','Aceleram os motores da frente.'],en:['Pitch ↓','Right stick down: the nose rises and the drone brakes or goes back','The front motors speed up.'],x:TILT},
+{k:'r',s:-1,g:'r',i:2,pt:['Roll ←','Stick direito para a esquerda: o drone tomba e vai para a esquerda','Aceleram os motores da direita.'],en:['Roll ←','Right stick left: the drone banks and slides left','The right motors speed up.'],x:TILT},
+{k:'r',s:1,g:'r',i:3,pt:['Roll →','Stick direito para a direita: o drone tomba e vai para a direita','Aceleram os motores da esquerda.'],en:['Roll →','Right stick right: the drone banks and slides right','The left motors speed up.'],x:TILT},
+{k:'c',s:1,g:'d',i:0,pt:['Câmera','Dial: a câmera inclina, o drone não se mexe','Os motores não mudam.'],en:['Camera','Dial: the camera tilts, the drone does not move','The motors do not change.'],x:{pt:['Quanto mais rápido você voa, mais o drone inclina para a frente. Câmera mais para cima mantém o horizonte no quadro. No simulador, o dial empurra o ângulo e, ao soltar, ele fica onde está.'],en:['The faster you fly, the more the drone leans forward. A camera angled up keeps the horizon in frame. In the simulator the dial nudges the angle, and it stays where you let go.']}}];
+let lang=/^pt/i.test(navigator.language||'pt')?'pt':'en';try{lang=localStorage.getItem('fpvsite.lang')||lang}catch(e){}if(!T[lang])lang='en';let mode='acro',cur=0,auto=!matchMedia('(prefers-reduced-motion: reduce)').matches,free=false,t0=0,phase='';
+const st={t:0,y:0,p:0,r:0,c:0};let R,eu,pos,vz,vel,cam,blade=0,view=.35;
+const hover=()=>mode==='acro'?-.4:0;
+function home(){R=[1,0,0,0,1,0,0,0,1];eu={p:0,r:0,y:0};pos=[0,0,1.5];vel=[0,0];vz=0;cam=20;Object.assign(st,{t:hover(),y:0,p:0,r:0,c:0})}
+/* ---------- maths: x right, y forward, z up ---------- */
+const mul=(a,b)=>{const o=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)o.push(a[i*3]*b[j]+a[i*3+1]*b[3+j]+a[i*3+2]*b[6+j]);return o};
+const ap=(m,v)=>[m[0]*v[0]+m[1]*v[1]+m[2]*v[2],m[3]*v[0]+m[4]*v[1]+m[5]*v[2],m[6]*v[0]+m[7]*v[1]+m[8]*v[2]];
+const rx=a=>{const c=Math.cos(a),s=Math.sin(a);return[1,0,0,0,c,-s,0,s,c]},ry=a=>{const c=Math.cos(a),s=Math.sin(a);return[c,0,s,0,1,0,-s,0,c]},rz=a=>{const c=Math.cos(a),s=Math.sin(a);return[c,-s,0,s,c,0,0,0,1]};
+const att=(p,r,y)=>mul(rz(-y),mul(rx(-p),ry(r)));   // pitch + = nose down, roll + = right side down, yaw + = clockwise
+function step(dt){
+ if(mode==='acro'){const w=1.05*dt*(free?2:1);R=mul(R,mul(rz(-st.y*w*1.5),mul(rx(-st.p*w),ry(st.r*w))));
+  const n=v=>{const l=Math.hypot(...v);return v.map(q=>q/l)},c=i=>[R[i],R[3+i],R[6+i]];let a=n(c(0)),b=c(1),d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2];b=n(b.map((q,i)=>q-d*a[i]));
+  const z=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];R=[a[0],b[0],z[0],a[1],b[1],z[1],a[2],b[2],z[2]];}
+ else{const k=1-Math.exp(-dt*7);eu.p+=(st.p*.6-eu.p)*k;eu.r+=(st.r*.6-eu.r)*k;eu.y+=st.y*1.6*dt;R=att(eu.p,eu.r,eu.y);}
+ const up=[R[2],R[5],R[8]],k=1-Math.exp(-dt*1.6);vel[0]+=(up[0]*9-vel[0])*k;vel[1]+=(up[1]*9-vel[1])*k;
+ const lift=up[2]<0?up[2]-1:0;vz+=((st.t-hover())*2.4+lift*1.5-vz)*(1-Math.exp(-dt*5));
+ pos[0]+=vel[0]*dt;pos[1]+=vel[1]*dt;pos[2]+=vz*dt;if(pos[2]<.35){pos[2]=.35;vz=0}if(pos[2]>2.35){pos[2]=2.35;vz=0}
+ cam=Math.max(0,Math.min(60,cam+st.c*32*dt));blade+=dt*26;
+}
+/* ---------- demo script ---------- */
+const DUR=5.4,ease=x=>x<0?0:x>1?1:x*x*(3-2*x),pulse=(t,a,b)=>ease((t-a)/.28)*(1-ease((t-b)/.28));
+function script(t){const L=LS[cur],P=.7;let v=0;
+ if((L.k==='p'||L.k==='r')&&mode==='acro'){v=pulse(t,P,1.35)-pulse(t,3,3.65);phase=t<P?'':t<1.5?'push':t<3?'rel':t<3.95?'fix':'';}
+ else if(L.k==='c'){v=pulse(t,P,1.8)-pulse(t,3,4.1);phase=t<P?'':t<2?'push':t<3?'rel':t<4.3?'push':'';}
+ else{const e=L.k==='t'?1.7:L.k==='y'?2.5:2.9;v=pulse(t,P,e);phase=t<P?'':t<P+.45?'push':t<e?'hold':t<4.6?'rel':'';}
+ st.t=hover();st.y=st.p=st.r=st.c=0;const amp={t:.55,y:.8,p:.75,r:.75,c:1}[L.k];if(L.k==='t')st.t+=v*L.s*amp;else st[L.k]=v*L.s*amp;}
+/* ---------- drone view ---------- */
+const cv=$('#cv'),g=cv.getContext('2d');let W,H,F;
+function size(){const r=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0);F=Math.min(W*1.15,H*1.5)}
+let VM;const EL=.36,DIST=5.6;
+function pr(p){const v=ap(VM,[p[0],p[1],p[2]-1.35]),z=v[1]+DIST;return[W/2+v[0]*F/z,H*.62-v[2]*F/z,z]}
+function poly(ps,fill,stroke,w,close=true){g.beginPath();ps.forEach((p,i)=>{const q=pr(p);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});if(close)g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=w||1;g.stroke()}}
+const ring=(c,r,n=28)=>Array.from({length:n},(_,i)=>[c[0]+Math.cos(i/n*TAU)*r,c[1]+Math.sin(i/n*TAU)*r,c[2]]);
+function draw(){
+ const want=!free&&LS[cur].k==='c'?1.25:.35;view+=(want-view)*.08;VM=mul(rx(EL),rz(view));   // camera behind the drone, a little to one side
+ g.clearRect(0,0,W,H);
+ // floor
+ const S=1,N=9,ox=((pos[0]%S)+S)%S,oy=((pos[1]%S)+S)%S;g.lineWidth=1;
+ for(let i=-N;i<=N;i++)for(const q of [0,1])for(let j=-N;j<N;j+=2){const a=q?[i-ox,j-oy,0]:[j-ox,i-oy,0],b=q?[i-ox,j+2-oy,0]:[j+2-ox,i-oy,0];const A=pr(a),B=pr(b);if(A[2]<.6||B[2]<.6)continue;
+  const d=Math.hypot((a[0]+b[0])/2,(a[1]+b[1])/2);g.strokeStyle='rgba(53,214,255,'+Math.max(0,.42*(1-d/N)).toFixed(3)+')';g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.stroke()}
+ // height line and landing mark
+ poly(ring([0,0,0],.55),'rgba(0,0,0,.45)','rgba(233,241,255,.35)',1);g.setLineDash([3,5]);poly([[0,0,0],[0,0,pos[2]]],null,'rgba(233,241,255,.45)',1,false);g.setLineDash([]);
+ const w=v=>{const q=ap(R,v);return[q[0],q[1],q[2]+pos[2]]};
+ // camera beam
+ const ca=cam/D,dir=(a,b)=>{const q=ap(rx(ca),[Math.sin(a),Math.cos(a),Math.tan(b)]);return[q[0]*1.25,.42+q[1]*1.25,.1+q[2]*1.25]},o=[0,.42,.1],co=[dir(-.38,.24),dir(.38,.24),dir(.38,-.24),dir(-.38,-.24)].map(w);
+ const beam=()=>{for(let i=0;i<4;i++)poly([w(o),co[i],co[(i+1)%4]],'rgba(255,224,58,.07)');poly(co,null,'rgba(255,224,58,.6)',1.2)};
+ // motors: front left, front right, rear left, rear right. Mix as in a real quad
+ const A=.78,m=[[-A,A],[A,A],[-A,-A],[A,-A]],dT=st.t-hover(),mix=[dT-st.p+st.r-st.y,dT-st.p-st.r+st.y,dT+st.p+st.r+st.y,dT+st.p-st.r-st.y];
+ const parts=[];
+ m.forEach((q,i)=>parts.push({z:pr(w([q[0],q[1],.1]))[2],f(){const hot=Math.max(0,Math.min(1,mix[i])),c=[q[0],q[1],.16],front=i<2;
+  poly([[q[0]*.12-.05,q[1]*.12,0],[q[0]*.12+.05,q[1]*.12,0],[q[0]+.045,q[1],0],[q[0]-.045,q[1],0]].map(w),'#1b2436','#5d7298',1);
+  poly([[q[0],q[1],0],[q[0],q[1],.16]].map(w),null,'#9fb2d3',5,false);
+  poly(ring(c,.47).map(w),`rgba(${front?'233,241,255':'255,61,110'},${.07+hot*.3})`,front?`rgba(233,241,255,${.5+hot*.5})`:`rgba(255,61,110,${.65+hot*.35})`,1.3+hot*3);
+  const s=(i===0||i===3?-1:1)*blade*(1+hot);for(const e of[0,Math.PI]){const x=Math.cos(s+e),y=Math.sin(s+e);poly([[q[0],q[1],.16],[q[0]+x*.45-y*.05,q[1]+y*.45+x*.05,.16],[q[0]+x*.45+y*.05,q[1]+y*.45-x*.05,.16]].map(w),'rgba(233,241,255,.55)')}}}));
+ parts.push({z:pr(w([0,0,.05]))[2],f(){const b=[[-.2,-.42],[.2,-.42],[.24,.1],[.14,.42],[-.14,.42],[-.24,.1]],lo=b.map(p=>w([p[0],p[1],-.06])),hi=b.map(p=>w([p[0]*.8,p[1]*.9,.16]));
+  b.map((_,i)=>i).sort((i,j)=>pr(lo[j])[2]-pr(lo[i])[2]).forEach(i=>poly([lo[i],lo[(i+1)%6],hi[(i+1)%6],hi[i]],'#121a29','#5d7298',1));
+  if(R[8]>0)poly(hi,'#1a2438','#9fb2d3',1.2);poly([[0,.3,.17],[.1,.08,.17],[0,.14,.17],[-.1,.08,.17]].map(w),'#ffe03a');
+  const cs=[[-.07,-.05],[.07,-.05],[.07,.07],[-.07,.07]].map(p=>{const q=ap(rx(ca),[p[0],.05,p[1]]);return w([q[0],.42+q[1],.1+q[2]])});poly(cs,'#07090f','#ffe03a',2)}});
+ const far=pr(co[0])[2]+pr(co[2])[2]>2*pr(w([0,0,0]))[2];if(far)beam();parts.sort((a,b)=>b.z-a.z).forEach(p=>p.f());if(!far)beam();
+}
+/* ---------- sticks ---------- */
+const NS='http://www.w3.org/2000/svg';
+function gimbal(id,key){const el=$(id);el.innerHTML=`<svg viewBox="0 0 240 236" role="img"><path d="M62 38H178L202 62V174L178 198H62L38 174V62Z" fill="#0c111b" stroke="#25324a" stroke-width="2"/>
+<circle cx="120" cy="118" r="62" fill="#07090f" stroke="#25324a" stroke-width="2"/><path d="M120 60V176M62 118H178" stroke="#25324a"/>
+<path class="hv" stroke="var(--k)" stroke-width="3" d="M52 0H68M172 0H188"/><path class="arr" d="M120 41 131 53H109Z"/><path class="arr" d="M120 195 131 183H109Z"/><path class="arr" d="M41 118 53 107V129Z"/><path class="arr" d="M199 118 187 107V129Z"/>
+<text class="lab" x="120" y="28" text-anchor="middle"></text><text class="lab" x="120" y="217" text-anchor="middle"></text><text class="lab" x="29" y="118" text-anchor="middle" transform="rotate(-90 29 118)"></text><text class="lab" x="211" y="118" text-anchor="middle" transform="rotate(90 211 118)"></text>
+<line x1="120" y1="118" stroke="#9fb2d3" stroke-width="13" stroke-linecap="round"/><g class="k"><circle r="21" fill="#1a2438" stroke="var(--k)" stroke-width="3"/><path d="M-9 0H9M0-9V9" stroke="var(--k)" stroke-width="2"/></g></svg>`;
+ const s=el.firstChild;let id0=null;
+ const mv=e=>{const r=s.getBoundingClientRect(),x=((e.clientX-r.left)/r.width*240-120)/50,y=(118-(e.clientY-r.top)/r.height*236)/50,c=v=>Math.max(-1,Math.min(1,v)),d=v=>Math.abs(v)<.08?0:v;if(key==='l'){st.y=d(c(x));st.t=c(y)}else{st.r=d(c(x));st.p=d(c(y))}};
+ s.addEventListener('pointerdown',e=>{id0=e.pointerId;s.setPointerCapture(id0);goFree();mv(e);e.preventDefault()});
+ s.addEventListener('pointermove',e=>{if(e.pointerId===id0)mv(e)});
+ const end=e=>{if(e.pointerId!==id0)return;id0=null;if(key==='l'){st.y=0;st.t=hover()}else st.r=st.p=0};s.addEventListener('pointerup',end);s.addEventListener('pointercancel',end);
+ return{set(x,y){const hv=s.querySelector('.hv');hv.setAttribute('transform',`translate(0 ${118-hover()*50})`);hv.style.display=key==='l'?'':'none';const X=120+x*50,Y=118-y*50,l=s.querySelector('line');l.setAttribute('x2',X);l.setAttribute('y2',Y);s.querySelector('.k').setAttribute('transform',`translate(${X} ${Y})`);
+  const z=key==='l'?hover():0,on=[y-z>.12,y-z<-.12,x<-.12,x>.12];s.querySelectorAll('.arr').forEach((a,i)=>a.classList.toggle('on',on[i]));s.querySelectorAll('.lab').forEach((a,i)=>a.classList.toggle('on',on[i]))},
+  text(){s.querySelectorAll('.lab').forEach((a,i)=>a.textContent=T[lang].lab[key][i]);s.setAttribute('aria-label',T[lang].names[key])}}}
+const GL=gimbal('#gl','l'),GR=gimbal('#gr','r');
+/* ---------- interface ---------- */
+function label(){const t=T[lang],L=LS[cur],i=mode==='acro'?0:1;document.documentElement.lang=lang==='pt'?'pt-BR':'en';document.title=t.title;
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t[e.dataset.t]);
+ $('#mode').querySelectorAll('button').forEach(b=>{b.textContent=t[b.dataset.v];b.setAttribute('aria-pressed',b.dataset.v===mode)});$('#lang').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===lang));
+ $('#prev').textContent=t.prev;$('#next').textContent=t.next;$('#play').textContent=auto&&!free?t.pause:t.play;
+ $('#stage').style.setProperty('--c',free?'var(--text)':L.g==='l'?'var(--L)':L.g==='r'?'var(--R)':'var(--hot)');
+ $('#cap b').textContent=free?t.free:L[lang][0];$('#cap span').textContent=free?t.freeS:L[lang][1];
+ const p=document.querySelectorAll('#txt p');p[0].textContent=free?(TILT[lang][i]):(L.x[lang][i]??L.x[lang][0]);p[1].textContent=free?(THR[lang][i]):L[lang][2];
+ $('#list').innerHTML='';LS.forEach((q,n)=>{const b=document.createElement('button');b.textContent=q[lang][0];b.style.setProperty('--k',q.g==='l'?'var(--L)':q.g==='r'?'var(--R)':'var(--hot)');b.setAttribute('aria-current',!free&&n===cur);b.onclick=()=>{auto=false;go(n)};$('#list').append(b)});
+ GL.text();GR.text()}
+function go(n){cur=(n+LS.length)%LS.length;free=false;t0=performance.now();home();label()}
+function goFree(){if(free)return;free=true;home();label()}
+$('#prev').onclick=()=>{auto=false;go(cur-1)};$('#next').onclick=()=>{auto=false;go(cur+1)};$('#play').onclick=()=>{auto=free?true:!auto;if(free)go(cur);else label()};
+$('#mode').onclick=e=>{const v=e.target.dataset.v;if(v){mode=v;if(free){home();label()}else go(cur)}};$('#lang').onclick=e=>{const v=e.target.dataset.v;if(v){lang=v;try{localStorage.setItem('fpvsite.lang',v)}catch(_){}label()}};
+const keys=new Set(),KM={KeyW:['t',.6],KeyS:['t',-.6],KeyA:['y',-.8],KeyD:['y',.8],ArrowUp:['p',.7],ArrowDown:['p',-.7],ArrowLeft:['r',-.7],ArrowRight:['r',.7]};
+function kb(){for(const a of['y','p','r'])st[a]=0;st.t=hover();for(const k of keys){const[a,v]=KM[k];st[a]=Math.max(-1,Math.min(1,st[a]+v))}}
+addEventListener('keydown',e=>{if(!KM[e.code]||e.ctrlKey||e.metaKey||e.altKey)return;e.preventDefault();goFree();keys.add(e.code);kb()});addEventListener('keyup',e=>{if(keys.delete(e.code))kb()});addEventListener('blur',()=>{if(keys.size){keys.clear();kb()}});
+// a radio on this device: same axes the simulator uses, with its saved calibration when there is one
+let map={roll:{axis:0},pitch:{axis:1},throttle:{axis:2},yaw:{axis:3}},gp0=null,gpOn=false;try{const c=JSON.parse(localStorage.getItem('fpvsp.cfg.v1'));if(c&&c.map&&c.map.roll&&c.map.pitch&&c.map.throttle&&c.map.yaw)map=c.map}catch(e){}
+function radio(){let p=null;try{p=[...navigator.getGamepads()].find(q=>q&&q.axes.length>=4)}catch(e){}if(!p){if(gpOn){gpOn=false;kb()}gp0=null;return}
+ const v=f=>{const a=p.axes[map[f].axis]||0,q=map[f].inv?-a:a;return Math.abs(q)<.04?0:q},s=['roll','pitch','throttle','yaw'].map(v);if(!gp0)gp0=s;if(!gpOn&&s.some((q,i)=>Math.abs(q-gp0[i])>.3)){gpOn=true;goFree()}if(gpOn&&!free){gpOn=false;gp0=s}if(gpOn){st.r=s[0];st.p=s[1];st.t=s[2];st.y=s[3]}}
+let last=performance.now(),dial=0;$('#knurl').innerHTML='';
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;radio();
+ if(!free){let t=(now-t0)/1000;if(t>=DUR){if(auto)go(cur+1);else{home();t0=now}t=0}script(t)}else phase='you';
+ for(let i=0;i<4;i++)step(dt/4);draw();GL.set(st.y,st.t);GR.set(st.r,st.p);
+ dial+=st.c*dt*60;$('#dial').classList.toggle('on',Math.abs(st.c)>.1);let d='';for(let i=0;i<14;i++){const x=12+(((i*9.6+dial)%134)+134)%134*.94;d+=`M${x.toFixed(1)} 9V21`}$('#knurl').innerHTML=`<path d="${d}"/>`;
+ const ph=$('#phase');ph.textContent=T[lang].ph[phase]||'';ph.style.visibility=phase?'visible':'hidden';
+ const pi=Math.asin(Math.max(-1,Math.min(1,-R[7])))*D,ro=Math.atan2(-R[6],R[8])*D,ya=((Math.atan2(R[1],R[4])*D)+360)%360,f=(v,n=4)=>String(Math.round(v)||0).padStart(n);
+ $('#hud').textContent=`PITCH${f(pi)}°  ROLL${f(ro)}°\nYAW  ${f(ya)}°  CAM ${f(cam)}°`;requestAnimationFrame(frame)}
+addEventListener('resize',size);size();go(0);requestAnimationFrame(frame);
+</script>
+</html>
