@@ -63,13 +63,13 @@ const T={pt:{title:'Guia dos sticks',acro:'Manual (acro)',level:'Autonivelado',d
  free:'Você no controle',freeS:'Solte os sticks e veja o que o drone faz',
  ph:{push:'EMPURRA',hold:'SEGURA',rel:'SOLTA',fix:'CORRIGE',you:'LIVRE'},
  lab:{l:['SOBE','DESCE','GIRA ESQ.','GIRA DIR.'],r:['FRENTE','TRÁS','ESQ.','DIR.']},names:{l:'STICK ESQUERDO',r:'STICK DIREITO'},
- try:'Arraste os sticks com o dedo para pilotar o drone daqui. No teclado: W/S e A/D no esquerdo, setas no direito. Um rádio ligado neste aparelho também funciona.',
+ try:'Arraste os sticks com o dedo para pilotar o drone daqui. No teclado: W/S e A/D no esquerdo, setas no direito. Um rádio ligado neste aparelho também funciona. Rates padrão do Betaflight: centro 70, máximo 670 °/s, expo 0.',
  foot:'Sticks no Mode 2, com o throttle na esquerda. O drone é visto de trás: o facho amarelo mostra para onde a câmera olha. Hélices claras na frente, vermelhas atrás; as que aceleram acendem. No manual, as marcas ao lado do stick esquerdo mostram onde o drone paira neste guia.'},
 en:{title:'Stick guide',acro:'Manual (acro)',level:'Self-level',dial:'Camera dial',prev:'Previous',next:'Next',play:'Play in sequence',pause:'Stay on this one',
  free:'You have control',freeS:'Let go of the sticks and see what the drone does',
  ph:{push:'PUSH',hold:'HOLD',rel:'LET GO',fix:'CORRECT',you:'FREE'},
  lab:{l:['UP','DOWN','TURN L','TURN R'],r:['FORWARD','BACK','LEFT','RIGHT']},names:{l:'LEFT STICK',r:'RIGHT STICK'},
- try:'Drag the sticks with a finger to fly this drone. On a keyboard: W/S and A/D for the left stick, arrows for the right. A radio plugged into this device works too.',
+ try:'Drag the sticks with a finger to fly this drone. On a keyboard: W/S and A/D for the left stick, arrows for the right. A radio plugged into this device works too. Betaflight default rates: centre 70, max 670 °/s, expo 0.',
  foot:'Sticks in Mode 2, with throttle on the left. You see the drone from behind: the yellow beam shows where the camera looks. Pale propellers in front, red at the back; the ones speeding up light up. In manual, the marks beside the left stick show where the drone hovers in this guide.'}};
 const THR={pt:['No manual, o throttle é a força dos motores, e ele fica onde você deixar. O ponto em que o drone paira fica abaixo do meio.','No autonivelado, o meio segura a altura. Para cima sobe, para baixo desce.'],en:['In manual, throttle is motor power, and it stays where you leave it. The hover point is below the middle.','In self-level, the middle holds height. Up climbs, down descends.']};
 const TILT={pt:['No manual, soltar o stick não endireita o drone: ele continua inclinado e andando. Para nivelar, empurre para o lado oposto.','No autonivelado, a inclinação acompanha o stick. Ao soltar, o drone se endireita sozinho.'],en:['In manual, letting go does not level the drone: it stays tilted and keeps moving. To level out, push the opposite way.','In self-level, the tilt follows the stick. Let go and the drone levels itself.']};
@@ -94,14 +94,16 @@ const mul=(a,b)=>{const o=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)o.push(a[i*
 const ap=(m,v)=>[m[0]*v[0]+m[1]*v[1]+m[2]*v[2],m[3]*v[0]+m[4]*v[1]+m[5]*v[2],m[6]*v[0]+m[7]*v[1]+m[8]*v[2]];
 const rx=a=>{const c=Math.cos(a),s=Math.sin(a);return[1,0,0,0,c,-s,0,s,c]},ry=a=>{const c=Math.cos(a),s=Math.sin(a);return[c,0,s,0,1,0,-s,0,c]},rz=a=>{const c=Math.cos(a),s=Math.sin(a);return[c,-s,0,s,c,0,0,0,1]};
 const att=(p,r,y)=>mul(rz(-y),mul(rx(-p),ry(r)));   // pitch + = nose down, roll + = right side down, yaw + = clockwise
+// free flight: Betaflight Actual rates, centre 70, max 670 deg/s, expo 0 (Betaflight and BETAFPV default). The lessons turn slowly on purpose
+const rate=x=>(x*70+Math.sign(x)*600*x*x)/D;
 function step(dt){
- if(mode==='acro'){const w=1.05*dt*(free?2:1);R=mul(R,mul(rz(-st.y*w*1.5),mul(rx(-st.p*w),ry(st.r*w))));
+ if(mode==='acro'){const w=1.05,q=free?rate:x=>x*w,y=free?rate(st.y):st.y*w*1.5;R=mul(R,mul(rz(-y*dt),mul(rx(-q(st.p)*dt),ry(q(st.r)*dt))));
   const n=v=>{const l=Math.hypot(...v);return v.map(q=>q/l)},c=i=>[R[i],R[3+i],R[6+i]];let a=n(c(0)),b=c(1),d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2];b=n(b.map((q,i)=>q-d*a[i]));
   const z=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];R=[a[0],b[0],z[0],a[1],b[1],z[1],a[2],b[2],z[2]];}
- else{const k=1-Math.exp(-dt*7);eu.p+=(st.p*.6-eu.p)*k;eu.r+=(st.r*.6-eu.r)*k;eu.y+=st.y*1.6*dt;R=att(eu.p,eu.r,eu.y);}
- const up=[R[2],R[5],R[8]],k=1-Math.exp(-dt*1.6);vel[0]+=(up[0]*9-vel[0])*k;vel[1]+=(up[1]*9-vel[1])*k;
- const lift=up[2]<0?up[2]-1:0;vz+=((st.t-hover())*2.4+lift*1.5-vz)*(1-Math.exp(-dt*5));
- pos[0]+=vel[0]*dt;pos[1]+=vel[1]*dt;pos[2]+=vz*dt;if(pos[2]<.35){pos[2]=.35;vz=0}if(pos[2]>2.35){pos[2]=2.35;vz=0}
+ else{const k=1-Math.exp(-dt*(free?14:7)),m=free?.95:.6;eu.p+=(st.p*m-eu.p)*k;eu.r+=(st.r*m-eu.r)*k;eu.y+=(free?rate(st.y):st.y*1.6)*dt;R=att(eu.p,eu.r,eu.y);}
+ const up=[R[2],R[5],R[8]],k=1-Math.exp(-dt*(free?3.2:1.6));vel[0]+=(up[0]*9-vel[0])*k;vel[1]+=(up[1]*9-vel[1])*k;
+ const lift=up[2]<0?up[2]-1:0;vz+=((st.t-hover())*(free?4.5:2.4)+lift*(free?.5:1.5)-vz)*(1-Math.exp(-dt*5));
+ pos[0]+=vel[0]*dt;pos[1]+=vel[1]*dt;pos[2]+=vz*dt;const lo=.35+(1-Math.max(0,up[2]))*.9;if(pos[2]<lo){pos[2]=lo;vz=Math.max(0,vz)}if(pos[2]>2.35){pos[2]=2.35;vz=0}
  cam=Math.max(0,Math.min(60,cam+st.c*32*dt));blade+=dt*26;
 }
 /* ---------- demo script ---------- */
